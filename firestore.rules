@@ -369,7 +369,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow update: if isValidId(testId) &&
-        isAdmin() &&
+        isActiveStaff() &&
         isValidLabTest(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
@@ -380,7 +380,7 @@ service cloud.firestore {
           'active', 'updatedAt'
         ]);
 
-      allow delete: if isValidId(testId) && isAdmin();
+      allow delete: if isValidId(testId) && isActiveStaff();
     }
 
     // ------------------------------------------------------------------

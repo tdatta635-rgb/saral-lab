@@ -249,12 +249,6 @@ export function CatalogView({
         </div>
       </div>
 
-      {!isAdmin && (
-        <div className="px-4 py-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-800">
-          You can add new tests here for registration and reporting. Only an Admin can edit or delete existing tests.
-        </div>
-      )}
-
       {/* Catalog Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
@@ -271,7 +265,7 @@ export function CatalogView({
                   <th className="py-2.5 px-4 font-medium">Type</th>
                   <th className="py-2.5 px-4 font-medium">Parameters</th>
                   <th className="py-2.5 px-4 font-medium text-right">Rate (₹)</th>
-                  {isAdmin && <th className="py-2.5 px-4 font-medium text-right">Actions</th>}
+                  <th className="py-2.5 px-4 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -310,26 +304,24 @@ export function CatalogView({
                     <td className="py-2.5 px-4 text-right font-mono font-medium text-slate-900 tabular-nums">
                       {formatINR(t.rate)}
                     </td>
-                    {isAdmin && (
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(t)}
-                          aria-label={`Edit ${t.name}`}
-                          className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void onDeleteTest(t.id)}
-                          aria-label={`Delete ${t.name}`}
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    )}
+                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(t)}
+                        aria-label={`Edit ${t.name}`}
+                        className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void onDeleteTest(t.id)}
+                        aria-label={`Delete ${t.name}`}
+                        className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

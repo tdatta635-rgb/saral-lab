@@ -633,9 +633,6 @@ function SaralLabApp() {
     try {
       const exists = tests.some((t) => t.id === test.id);
       if (exists) {
-        if (!isAdmin) {
-          throw new Error('Only an Admin can edit existing tests.');
-        }
         await updateDoc(ref, {
           name: test.name,
           code: test.code,
