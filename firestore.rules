@@ -269,7 +269,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid && existing().email != 'tdatta635@gmail.com';
     }
 
     // ------------------------------------------------------------------
@@ -352,7 +352,7 @@ service cloud.firestore {
       allow list: if isActiveStaff();
 
       allow create: if isValidId(testId) &&
-        isAdmin() &&
+        isActiveStaff() &&
         isValidLabTest(incoming()) &&
         incoming().keys().hasAll([
           'id', 'name', 'code', 'category', 'sampleType', 'executionMode',

@@ -50,6 +50,7 @@ interface OrderDetailModalProps {
   isAdmin?: boolean;
   onClose: () => void;
   onSaveOrder: (updated: PatientOrder) => Promise<void>;
+  onDeleteOrder?: (orderId: string) => Promise<void>;
   onOpenWhatsApp: (
     order: PatientOrder,
     mode?: WhatsAppSendMode,
@@ -66,9 +67,11 @@ export function OrderDetailModal({
   isAdmin = true,
   onClose,
   onSaveOrder,
+  onDeleteOrder,
   onOpenWhatsApp,
 }: OrderDetailModalProps) {
   const [section, setSection] = useState<'results' | 'report' | 'bill'>(initialSection);
+  const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(false);
   const [saveError, setSaveError] = useState('');
   const resultsLocked = !isAdmin && order.orderStatus === 'reported';
   const [draftTests, setDraftTests] = useState<OrderedTest[]>(() =>
@@ -561,6 +564,50 @@ export function OrderDetailModal({
                 </button>
               ))}
             </div>
+            {isAdmin && onDeleteOrder && (
+              confirmDeleteOrder ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      setSaveError('');
+                      try {
+                        await onDeleteOrder(order.id);
+                        setConfirmDeleteOrder(false);
+                      } catch (err) {
+                        setSaveError(
+                          err instanceof Error ? err.message : 'Could not delete patient order.',
+                        );
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-red-700 text-white hover:bg-red-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOrder(false)}
+                    className="px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOrder(true)}
+                  title="Delete patient order"
+                  aria-label={`Delete patient ${order.patientName}`}
+                  className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )
+            )}
             <button
               type="button"
               onClick={onClose}

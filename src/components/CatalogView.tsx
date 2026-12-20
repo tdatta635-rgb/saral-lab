@@ -6,12 +6,14 @@ import type {
   OutsourceLab,
   ParamType,
   TestParameterDef,
+  UserRole,
 } from '../types';
 import { formatINR, sanitizeId } from '../utils/labLogic';
 
 interface CatalogViewProps {
   tests: LabTest[];
   outsourceLabs: OutsourceLab[];
+  role?: UserRole;
   onSaveTest: (test: Omit<LabTest, 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteTest: (testId: string) => Promise<void>;
   onLoadStarterCatalog: () => Promise<void>;
@@ -34,11 +36,13 @@ const emptyParam = (): TestParameterDef => ({
 export function CatalogView({
   tests,
   outsourceLabs,
+  role = 'admin',
   onSaveTest,
   onDeleteTest,
   onLoadStarterCatalog,
   seeding,
 }: CatalogViewProps) {
+  const isAdmin = role === 'admin';
   const [search, setSearch] = useState('');
   const [modeFilter, setModeFilter] = useState<'all' | ExecutionMode>('all');
   const [editorOpen, setEditorOpen] = useState(false);
@@ -223,31 +227,39 @@ export function CatalogView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void onLoadStarterCatalog()}
-            disabled={seeding}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
-          >
-            <Database className="w-3.5 h-3.5" />
-            {seeding ? 'Loading...' : 'Load Starter Tests'}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => void onLoadStarterCatalog()}
+              disabled={seeding}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            >
+              <Database className="w-3.5 h-3.5" />
+              {seeding ? 'Loading...' : 'Load Starter Tests'}
+            </button>
+          )}
           <button
             type="button"
             onClick={openNew}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Custom Test
+            Add Test
           </button>
         </div>
       </div>
+
+      {!isAdmin && (
+        <div className="px-4 py-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-800">
+          You can add new tests here for registration and reporting. Only an Admin can edit or delete existing tests.
+        </div>
+      )}
 
       {/* Catalog Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            No tests in catalog yet. Click "Load Starter Tests" or "Add Custom Test".
+            No tests in catalog yet. Click &quot;Add Test&quot;{isAdmin ? ' or "Load Starter Tests"' : ''}.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -259,7 +271,7 @@ export function CatalogView({
                   <th className="py-2.5 px-4 font-medium">Type</th>
                   <th className="py-2.5 px-4 font-medium">Parameters</th>
                   <th className="py-2.5 px-4 font-medium text-right">Rate (₹)</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                  {isAdmin && <th className="py-2.5 px-4 font-medium text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -298,24 +310,26 @@ export function CatalogView({
                     <td className="py-2.5 px-4 text-right font-mono font-medium text-slate-900 tabular-nums">
                       {formatINR(t.rate)}
                     </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(t)}
-                        aria-label={`Edit ${t.name}`}
-                        className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteTest(t.id)}
-                        aria-label={`Delete ${t.name}`}
-                        className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
+                    {isAdmin && (
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(t)}
+                          aria-label={`Edit ${t.name}`}
+                          className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteTest(t.id)}
+                          aria-label={`Delete ${t.name}`}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

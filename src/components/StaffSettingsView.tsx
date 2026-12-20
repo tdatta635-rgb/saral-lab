@@ -10,6 +10,7 @@ interface StaffViewProps {
   invites: StaffInvite[];
   currentUid: string;
   onUpdateStaff: (uid: string, role: UserRole, active: boolean) => Promise<void>;
+  onDeleteStaff: (member: StaffProfile) => Promise<void>;
   onCreateInvite: (email: string, displayName: string, role: 'admin' | 'technician') => Promise<void>;
   onDeleteInvite: (inviteId: string) => Promise<void>;
 }
@@ -19,6 +20,7 @@ export function StaffView({
   invites,
   currentUid,
   onUpdateStaff,
+  onDeleteStaff,
   onCreateInvite,
   onDeleteInvite,
 }: StaffViewProps) {
@@ -26,6 +28,8 @@ export function StaffView({
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<'technician' | 'admin'>('technician');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
+  const [deletingUid, setDeletingUid] = useState<string | null>(null);
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,6 +115,9 @@ export function StaffView({
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200">
           <h2 className="text-sm font-semibold text-slate-900">Signed-In Staff Accounts ({staffList.length})</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Deleting a user permanently removes their access and saved invite. If they sign in again later, they will stay Pending until an Admin approves them.
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -119,6 +126,7 @@ export function StaffView({
                 <th className="py-2.5 px-4 font-medium">Name / Email</th>
                 <th className="py-2.5 px-4 font-medium">Role</th>
                 <th className="py-2.5 px-4 font-medium">Access</th>
+                <th className="py-2.5 px-4 font-medium text-right">Remove</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -160,6 +168,47 @@ export function StaffView({
                         />
                         {member.active ? 'Active' : 'Inactive'}
                       </label>
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      {isOwner || isSelf ? (
+                        <span className="text-[11px] text-slate-400">Protected</span>
+                      ) : confirmDeleteUid === member.uid ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={deletingUid === member.uid}
+                            onClick={async () => {
+                              setDeletingUid(member.uid);
+                              try {
+                                await onDeleteStaff(member);
+                                setConfirmDeleteUid(null);
+                              } finally {
+                                setDeletingUid(null);
+                              }
+                            }}
+                            className="px-2.5 py-1 text-xs font-medium rounded-md bg-red-700 text-white hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+                          >
+                            {deletingUid === member.uid ? 'Deleting...' : 'Confirm Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteUid(null)}
+                            className="px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteUid(member.uid)}
+                          aria-label={`Permanently delete ${member.displayName}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

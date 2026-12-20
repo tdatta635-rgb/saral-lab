@@ -84,7 +84,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string; icon: typeof LayoutDashboard; a
   { id: 'orders', label: 'Patients & Reports', icon: FileText },
   { id: 'outsource', label: 'Outsource Labs', icon: Building2 },
   { id: 'collection', label: 'Daily Collection', icon: Wallet },
-  { id: 'catalog', label: 'Test Rates', icon: FlaskConical, adminOnly: true },
+  { id: 'catalog', label: 'Test Rates', icon: FlaskConical },
   { id: 'formats', label: 'Report & Bill Format', icon: FileSliders, adminOnly: true },
   { id: 'staff', label: 'Staff & Roles', icon: Users, adminOnly: true },
   { id: 'settings', label: 'Lab Settings', icon: Settings, adminOnly: true },
@@ -219,6 +219,48 @@ function SaralLabApp() {
   const isAdmin = Boolean(profile && profile.active && profile.role === 'admin');
   const uid = user?.uid ?? '';
 
+  // Live listener on current user's staff doc so deleting or deactivating immediately revokes access
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    const unsubSelf = onSnapshot(
+      doc(db, 'staff', uid),
+      (snap) => {
+        if (!snap.exists()) {
+          setOrders([]);
+          setTests([]);
+          setOutsourceLabs([]);
+          setStaffList([]);
+          setInvites([]);
+          setSelectedOrderId(null);
+          setWhatsAppState(null);
+          setProfile({
+            uid,
+            email: user?.email || '',
+            displayName: user?.displayName || 'Staff',
+            role: 'pending',
+            active: false,
+          });
+          return;
+        }
+        const nextProfile = snap.data() as StaffProfile;
+        setProfile(nextProfile);
+        if (!nextProfile.active || (nextProfile.role !== 'admin' && nextProfile.role !== 'technician')) {
+          setOrders([]);
+          setTests([]);
+          setOutsourceLabs([]);
+          setStaffList([]);
+          setInvites([]);
+          setSelectedOrderId(null);
+          setWhatsAppState(null);
+        }
+      },
+      () => {
+        // Ignore transient disconnect errors; auth check handles missing profile
+      },
+    );
+    return unsubSelf;
+  }, [authReady, uid, user?.email, user?.displayName]);
+
   // Subscribe to settings, tests, outsourceLabs, orders (only when active staff)
   useEffect(() => {
     if (!authReady || !uid || !isActiveStaff) return;
@@ -329,10 +371,8 @@ function SaralLabApp() {
     if (!user) return;
     setCheckingProfile(true);
     try {
-      const snap = await getDoc(doc(db, 'staff', user.uid));
-      if (snap.exists()) {
-        setProfile(snap.data() as StaffProfile);
-      }
+      const prof = await ensureStaffProfile(user);
+      setProfile(prof);
     } finally {
       setCheckingProfile(false);
     }
@@ -593,6 +633,9 @@ function SaralLabApp() {
     try {
       const exists = tests.some((t) => t.id === test.id);
       if (exists) {
+        if (!isAdmin) {
+          throw new Error('Only an Admin can edit existing tests.');
+        }
         await updateDoc(ref, {
           name: test.name,
           code: test.code,
@@ -639,6 +682,26 @@ function SaralLabApp() {
       showToast('Staff access updated.');
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `staff/${targetUid}`);
+    }
+  };
+
+  const handleDeleteStaff = async (member: StaffProfile) => {
+    if (!user || !isAdmin) return;
+    if (member.uid === user.uid || member.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
+      showToast('Cannot delete this protected account.');
+      return;
+    }
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'staff', member.uid));
+      if (member.email) {
+        const inviteKey = emailToInviteKey(member.email);
+        batch.delete(doc(db, 'staffInvites', inviteKey));
+      }
+      await batch.commit();
+      showToast(`Permanently removed ${member.displayName}. Re-entry requires Admin approval.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `staff/${member.uid}`);
     }
   };
 
@@ -952,10 +1015,11 @@ function SaralLabApp() {
             <DailyCollectionView orders={orders} settings={settings} />
           )}
 
-          {activeTab === 'catalog' && isAdmin && (
+          {activeTab === 'catalog' && (
             <CatalogView
               tests={tests}
               outsourceLabs={outsourceLabs}
+              role={profile.role}
               onSaveTest={handleSaveTest}
               onDeleteTest={handleDeleteTest}
               onLoadStarterCatalog={handleLoadStarterCatalog}
@@ -973,6 +1037,7 @@ function SaralLabApp() {
               invites={invites}
               currentUid={user.uid}
               onUpdateStaff={handleUpdateStaff}
+              onDeleteStaff={handleDeleteStaff}
               onCreateInvite={handleCreateInvite}
               onDeleteInvite={handleDeleteInvite}
             />
@@ -994,6 +1059,7 @@ function SaralLabApp() {
           isAdmin={isAdmin}
           onClose={() => setSelectedOrderId(null)}
           onSaveOrder={handleSaveOrder}
+          onDeleteOrder={isAdmin ? handleDeleteOrder : undefined}
           onOpenWhatsApp={openWhatsApp}
         />
       )}
