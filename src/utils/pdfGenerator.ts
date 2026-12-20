@@ -5,6 +5,7 @@ import {
   buildReportHeaderFields,
   formatDisplayDate,
   formatINR,
+  isServiceChargeTest,
   resolveBillFormat,
   resolveReferenceRange,
   resolveReportFormat,
@@ -258,7 +259,7 @@ function buildLabReportPdfDoc(
   }
 
   const visibleTests = order.tests.filter(
-    (t) => includeOutsourced || t.executionMode !== 'outsource',
+    (t) => !isServiceChargeTest(t) && (includeOutsourced || t.executionMode !== 'outsource'),
   );
 
   if (visibleTests.length === 0) {

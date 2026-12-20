@@ -250,9 +250,42 @@ export function evaluateResultFlag(
   return 'none';
 }
 
+export const HOME_COLLECTION_TEST_ID = 'charge_home_collection';
+export const HOME_COLLECTION_CODE = 'HOME';
+
+export function isServiceChargeTest(test: Pick<OrderedTest, 'testId' | 'code'>): boolean {
+  return test.testId === HOME_COLLECTION_TEST_ID || test.code === HOME_COLLECTION_CODE;
+}
+
+export function buildHomeCollectionItem(fee: number): OrderedTest {
+  const safeFee = Math.max(0, round2(Number.isFinite(fee) ? fee : 0));
+  return {
+    testId: HOME_COLLECTION_TEST_ID,
+    name: 'Home Collection Fee',
+    code: HOME_COLLECTION_CODE,
+    category: 'Service Charge',
+    sampleType: 'Home Visit',
+    executionMode: 'in_house',
+    rate: safeFee,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified: true,
+    parameters: [],
+  };
+}
+
 export function deriveOrderStatus(tests: OrderedTest[]): OrderStatus {
-  if (tests.length === 0) return 'pending';
-  const allVerified = tests.every((t) => {
+  const medicalTests = tests.filter((t) => !isServiceChargeTest(t));
+  if (medicalTests.length === 0) return 'pending';
+  const allVerified = medicalTests.every((t) => {
     if (t.executionMode === 'outsource') {
       return t.verified || t.outsourceStatus === 'received';
     }
@@ -260,7 +293,7 @@ export function deriveOrderStatus(tests: OrderedTest[]): OrderStatus {
   });
   if (allVerified) return 'ready';
 
-  const anyValue = tests.some(
+  const anyValue = medicalTests.some(
     (t) =>
       t.verified ||
       (t.executionMode === 'outsource' && t.outsourceStatus !== 'pending') ||
@@ -292,7 +325,7 @@ export function buildWhatsAppMessage(params: {
   mode?: WhatsAppSendMode;
 }): string {
   const { order, labName, labPhone, template, includeResultsSummary, mode = 'report' } = params;
-  const testNames = order.tests.map((t) => t.name).join(', ');
+  const testNames = order.tests.filter((t) => !isServiceChargeTest(t)).map((t) => t.name).join(', ');
   const dateLabel = formatDisplayDate(order.visitDate);
   const contactLine = labPhone.trim() ? `\n\nContact: ${labPhone.trim()}` : '';
 
@@ -320,6 +353,7 @@ export function buildWhatsAppMessage(params: {
     if (includeResultsSummary) {
       const lines: string[] = [];
       for (const test of order.tests) {
+        if (isServiceChargeTest(test)) continue;
         if (test.executionMode === 'outsource' && test.outsourceStatus !== 'received') {
           lines.push(`• ${test.name}: Outsourced (${test.outsourceLabName || 'External Lab'}) — Pending`);
           continue;

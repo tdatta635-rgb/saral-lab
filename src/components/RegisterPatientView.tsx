@@ -11,6 +11,7 @@ import {
   User,
   FlaskConical,
   CreditCard,
+  Home,
 } from 'lucide-react';
 import type {
   AgeUnit,
@@ -26,10 +27,13 @@ import type {
   UserRole,
 } from '../types';
 import {
+  buildHomeCollectionItem,
   calculateBill,
   formatINR,
   formatPatientFullName,
   generateLabNo,
+  HOME_COLLECTION_TEST_ID,
+  isServiceChargeTest,
   PATIENT_TITLES,
   type PatientTitle,
   sanitizeId,
@@ -85,6 +89,9 @@ export function RegisterPatientView({
   const [showAddLab, setShowAddLab] = useState(false);
   const [newLabName, setNewLabName] = useState('');
   const [newLabPhone, setNewLabPhone] = useState('');
+
+  const [showHomeCollection, setShowHomeCollection] = useState(false);
+  const [homeCollectionFee, setHomeCollectionFee] = useState('100');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -281,6 +288,33 @@ export function RegisterPatientView({
     setError('');
   };
 
+  const existingHomeCollection = useMemo(
+    () => selectedTests.find((t) => t.testId === HOME_COLLECTION_TEST_ID) || null,
+    [selectedTests],
+  );
+
+  const handleApplyHomeCollection = (overrideFee?: number) => {
+    const feeVal = overrideFee !== undefined ? overrideFee : Number(homeCollectionFee);
+    if (!Number.isFinite(feeVal) || feeVal < 0) {
+      setError('Enter a valid Home Collection fee (₹).');
+      return;
+    }
+    const item = buildHomeCollectionItem(feeVal);
+    setHomeCollectionFee(String(item.rate));
+    setSelectedTests((prev) => {
+      const idx = prev.findIndex((t) => t.testId === HOME_COLLECTION_TEST_ID);
+      if (idx >= 0) {
+        return prev.map((t, i) => (i === idx ? item : t));
+      }
+      return [...prev, item];
+    });
+    setError('');
+  };
+
+  const handleRemoveHomeCollection = () => {
+    setSelectedTests((prev) => prev.filter((t) => t.testId !== HOME_COLLECTION_TEST_ID));
+  };
+
   const handleQuickAddLab = async () => {
     if (!newLabName.trim()) return;
     try {
@@ -338,8 +372,13 @@ export function RegisterPatientView({
     setStep(2);
   };
 
+  const medicalSelectedCount = useMemo(
+    () => selectedTests.filter((t) => !isServiceChargeTest(t)).length,
+    [selectedTests],
+  );
+
   const handleNextFromTests = () => {
-    if (selectedTests.length === 0) {
+    if (medicalSelectedCount === 0) {
       setError('Select at least one blood, rapid kit, or outsource test.');
       return;
     }
@@ -360,7 +399,7 @@ export function RegisterPatientView({
       setStep(1);
       return;
     }
-    if (target === 3 && selectedTests.length === 0) {
+    if (target === 3 && medicalSelectedCount === 0) {
       setError('Select at least one blood, rapid kit, or outsource test.');
       setStep(2);
       return;
@@ -387,7 +426,7 @@ export function RegisterPatientView({
       setStep(1);
       return;
     }
-    if (selectedTests.length === 0) {
+    if (medicalSelectedCount === 0) {
       setError('Select at least one blood, rapid kit, or outsource test.');
       setStep(2);
       return;
@@ -439,6 +478,8 @@ export function RegisterPatientView({
       setReferredBy('Self');
       setNotes('');
       setSelectedTests([]);
+      setShowHomeCollection(false);
+      setHomeCollectionFee('100');
       setSearchTerm('');
       setModeFilter('all');
       setDiscountValue('0');
@@ -735,7 +776,26 @@ export function RegisterPatientView({
             <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-slate-900">2. Select Tests</h2>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (existingHomeCollection) {
+                        setHomeCollectionFee(String(existingHomeCollection.rate));
+                      }
+                      setShowHomeCollection((v) => !v);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
+                      existingHomeCollection || showHomeCollection
+                        ? 'border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                    {existingHomeCollection
+                      ? `Home Collection (${formatINR(existingHomeCollection.rate)})`
+                      : 'Home Collection'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setShowAddLab((v) => !v)}
@@ -754,6 +814,78 @@ export function RegisterPatientView({
                   </button>
                 </div>
               </div>
+
+              {showHomeCollection && (
+                <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-lg space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-900">
+                      <Home className="w-3.5 h-3.5" />
+                      Home Collection Fee (Billing Charge)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowHomeCollection(false)}
+                      aria-label="Close home collection fee panel"
+                      className="text-teal-700 hover:text-teal-900 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor="home-collection-fee" className="text-xs font-medium text-teal-900">
+                      Fee (₹):
+                    </label>
+                    <input
+                      id="home-collection-fee"
+                      type="number"
+                      data-inline-action="true"
+                      min={0}
+                      step="any"
+                      value={homeCollectionFee}
+                      onChange={(e) => setHomeCollectionFee(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleApplyHomeCollection();
+                        }
+                      }}
+                      placeholder="100"
+                      className="w-24 px-2.5 py-1.5 text-xs bg-white border border-teal-300 rounded-lg font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    />
+                    <div className="flex items-center gap-1">
+                      {[50, 100, 150, 200].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => handleApplyHomeCollection(amt)}
+                          className="px-2 py-1 text-[11px] font-medium rounded-md border border-teal-200 bg-white text-teal-800 hover:bg-teal-100 cursor-pointer tabular-nums"
+                        >
+                          ₹{amt}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleApplyHomeCollection()}
+                      className="px-3 py-1.5 text-xs font-medium bg-teal-700 text-white rounded-lg hover:bg-teal-800 cursor-pointer"
+                    >
+                      {existingHomeCollection ? 'Update Fee' : 'Add Fee'}
+                    </button>
+                    {existingHomeCollection && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveHomeCollection}
+                        className="px-2.5 py-1.5 text-xs font-medium border border-red-200 bg-white text-red-700 rounded-lg hover:bg-red-50 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-teal-800">
+                    Yeh charge Bill, PDF Bill, WhatsApp Bill aur Daily Collection me add hoga — Pathology Report me alag test ki tarah nahi dikhega.
+                  </p>
+                </div>
+              )}
 
               {showAddLab && (
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
@@ -1013,34 +1145,41 @@ export function RegisterPatientView({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
-                        <select
-                          aria-label={`Execution mode for ${t.name}`}
-                          value={t.executionMode}
-                          onChange={(e) => updateSelectedTestMode(t.testId, e.target.value as ExecutionMode)}
-                          className="px-2 py-1 text-xs bg-white border border-slate-300 rounded-md"
-                        >
-                          <option value="in_house">In-House</option>
-                          <option value="rapid_kit">Rapid Kit</option>
-                          <option value="outsource">Outsource</option>
-                        </select>
-
-                        {t.executionMode === 'outsource' && (
+                      {isServiceChargeTest(t) ? (
+                        <div className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded px-2 py-0.5">
+                          <Home className="w-3 h-3" />
+                          Home Visit Service Charge (Bill only)
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
                           <select
-                            aria-label={`Outsource lab for ${t.name}`}
-                            value={t.outsourceLabId}
-                            onChange={(e) => updateSelectedTestOutsourceLab(t.testId, e.target.value)}
+                            aria-label={`Execution mode for ${t.name}`}
+                            value={t.executionMode}
+                            onChange={(e) => updateSelectedTestMode(t.testId, e.target.value as ExecutionMode)}
                             className="px-2 py-1 text-xs bg-white border border-slate-300 rounded-md"
                           >
-                            <option value="">Select lab...</option>
-                            {outsourceLabs.map((l) => (
-                              <option key={l.id} value={l.id}>
-                                {l.name}
-                              </option>
-                            ))}
+                            <option value="in_house">In-House</option>
+                            <option value="rapid_kit">Rapid Kit</option>
+                            <option value="outsource">Outsource</option>
                           </select>
-                        )}
-                      </div>
+
+                          {t.executionMode === 'outsource' && (
+                            <select
+                              aria-label={`Outsource lab for ${t.name}`}
+                              value={t.outsourceLabId}
+                              onChange={(e) => updateSelectedTestOutsourceLab(t.testId, e.target.value)}
+                              className="px-2 py-1 text-xs bg-white border border-slate-300 rounded-md"
+                            >
+                              <option value="">Select lab...</option>
+                              {outsourceLabs.map((l) => (
+                                <option key={l.id} value={l.id}>
+                                  {l.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

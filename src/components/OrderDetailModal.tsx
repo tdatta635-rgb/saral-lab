@@ -32,6 +32,7 @@ import {
   formatDisplayDate,
   formatINR,
   hasCatalogParameterDiff,
+  isServiceChargeTest,
   resolveBillFormat,
   resolveReferenceRange,
   resolveReportFormat,
@@ -514,7 +515,7 @@ export function OrderDetailModal({
       : '';
 
   const visibleReportTests = currentOrderView.tests.filter(
-    (t) => includeOutsourced || t.executionMode !== 'outsource',
+    (t) => !isServiceChargeTest(t) && (includeOutsourced || t.executionMode !== 'outsource'),
   );
 
   const reportCategories: string[] = [];
@@ -641,6 +642,7 @@ export function OrderDetailModal({
                 </div>
               )}
               {draftTests.map((test, ti) => {
+                if (isServiceChargeTest(test)) return null;
                 const catalogMatch = findMatchingCatalogTest(test, catalogTests);
                 const needsCatalogSync = Boolean(catalogMatch && hasCatalogParameterDiff(test, catalogMatch));
                 return (

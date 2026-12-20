@@ -28,6 +28,9 @@ import {
   PATIENT_TITLES,
   formatPatientFullName,
   applyDuePayment,
+  buildHomeCollectionItem,
+  isServiceChargeTest,
+  HOME_COLLECTION_TEST_ID,
 } from './labLogic';
 import type { LabTest, OrderedTest, PatientOrder } from '../types';
 
@@ -683,5 +686,85 @@ test('escapeCsvCell neutralizes spreadsheet formula injection and isSafeImageDat
   assert.equal(isSafeImageDataUrl('data:image/jpeg;base64,/9j/4AAQ='), true);
   assert.equal(isSafeImageDataUrl('data:image/svg+xml;base64,PHN2Zz4='), false);
   assert.equal(isSafeImageDataUrl('javascript:alert(1)'), false);
+});
+
+test('buildHomeCollectionItem integrates with billing while staying out of medical order status and report WhatsApp text', () => {
+  const hc = buildHomeCollectionItem(150);
+  assert.equal(hc.testId, HOME_COLLECTION_TEST_ID);
+  assert.equal(hc.rate, 150);
+  assert.equal(isServiceChargeTest(hc), true);
+  assert.equal(deriveOrderStatus([hc]), 'pending');
+
+  const cbc: OrderedTest = {
+    testId: 't_cbc',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Blood',
+    executionMode: 'in_house',
+    rate: 300,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified: true,
+    parameters: [],
+  };
+  assert.equal(isServiceChargeTest(cbc), false);
+  assert.equal(deriveOrderStatus([cbc, hc]), 'ready');
+
+  const order: PatientOrder = {
+    id: 'ord_hc',
+    labNo: 'SL-20261220-010',
+    patientName: 'Sita Devi',
+    age: 45,
+    ageUnit: 'Years',
+    gender: 'Female',
+    mobile: '9876543210',
+    referredBy: 'Self',
+    sampleType: 'Blood',
+    visitDate: '2026-12-20',
+    orderStatus: 'ready',
+    tests: [cbc, hc],
+    subtotal: 450,
+    discountType: 'flat',
+    discountValue: 0,
+    discountAmount: 0,
+    totalAmount: 450,
+    paidAmount: 450,
+    balanceDue: 0,
+    paymentMode: 'cash',
+    paymentStatus: 'paid',
+    hasOutsource: false,
+    notes: '',
+    createdBy: 'u1',
+    createdByName: 'Tech',
+  };
+
+  const reportMsg = buildWhatsAppMessage({
+    order,
+    labName: 'Saral Lab',
+    labPhone: '',
+    template: 'Tests: {tests}',
+    includeResultsSummary: false,
+    mode: 'report',
+  });
+  assert.equal(reportMsg, 'Tests: CBC');
+
+  const billMsg = buildWhatsAppMessage({
+    order,
+    labName: 'Saral Lab',
+    labPhone: '',
+    template: '',
+    includeResultsSummary: false,
+    mode: 'bill',
+  });
+  assert.match(billMsg, /Home Collection Fee:/);
 });
 
