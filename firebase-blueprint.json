@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Authenticated lab staff account and role-based access profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified staff email address",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff full name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "technician", "pending"],
+          "description": "Assigned role in the laboratory"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this staff member currently has access"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Admin pre-approved staff email entry allowing instant role assignment on first sign-in.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "technician"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "createdBy", "createdAt"]
+    },
+    "LabSettings": {
+      "title": "LabSettings",
+      "description": "Single-document laboratory configuration, letterhead details, and discount policy.",
+      "type": "object",
+      "properties": {
+        "labName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "registrationNo": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "pathologistName": { "type": "string", "maxLength": 100 },
+        "pathologistDegree": { "type": "string", "maxLength": 120 },
+        "footerNote": { "type": "string", "maxLength": 260 },
+        "maxTechnicianDiscountPct": { "type": "number" },
+        "showRapidKitMeta": { "type": "boolean" },
+        "includePdfHeader": { "type": "boolean" },
+        "pdfTopMarginMm": { "type": "number" },
+        "whatsappTemplate": { "type": "string", "maxLength": 600 },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "labName",
+        "tagline",
+        "registrationNo",
+        "address",
+        "phone",
+        "email",
+        "pathologistName",
+        "pathologistDegree",
+        "footerNote",
+        "maxTechnicianDiscountPct",
+        "showRapidKitMeta",
+        "whatsappTemplate",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "LabTest": {
+      "title": "LabTest",
+      "description": "Customizable pathology test definition including rates, parameters, and rapid kit options.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "sampleType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "executionMode": { "type": "string", "enum": ["in_house", "rapid_kit", "outsource"] },
+        "rate": { "type": "number" },
+        "defaultOutsourceLabId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "maxLength": 120 },
+        "kitName": { "type": "string", "maxLength": 120 },
+        "parameters": { "type": "array", "description": "Bounded up to 25 parameters per test" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "code",
+        "category",
+        "sampleType",
+        "executionMode",
+        "rate",
+        "defaultOutsourceLabId",
+        "method",
+        "kitName",
+        "parameters",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OutsourceLab": {
+      "title": "OutsourceLab",
+      "description": "External reference laboratory directory for outsourced pathology tests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactPerson": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "contactPerson", "phone", "address", "notes", "active", "createdAt", "updatedAt"]
+    },
+    "PatientOrder": {
+      "title": "PatientOrder",
+      "description": "Patient registration, selected blood/rapid/outsource tests, entered results, billing, and discounts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "labNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "age": { "type": "number" },
+        "ageUnit": { "type": "string", "enum": ["Years", "Months", "Days"] },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "mobile": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "referredBy": { "type": "string", "maxLength": 120 },
+        "sampleType": { "type": "string", "maxLength": 60 },
+        "visitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "orderStatus": { "type": "string", "enum": ["pending", "partial", "ready", "reported"] },
+        "tests": { "type": "array", "description": "Bounded up to 30 ordered test snapshots with results" },
+        "subtotal": { "type": "number" },
+        "discountType": { "type": "string", "enum": ["percent", "flat"] },
+        "discountValue": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["cash", "upi", "card", "credit"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "partial", "unpaid"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "hasOutsource": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "labNo",
+        "patientName",
+        "age",
+        "ageUnit",
+        "gender",
+        "mobile",
+        "referredBy",
+        "sampleType",
+        "visitDate",
+        "orderStatus",
+        "tests",
+        "subtotal",
+        "discountType",
+        "discountValue",
+        "discountAmount",
+        "totalAmount",
+        "paidAmount",
+        "balanceDue",
+        "paymentMode",
+        "paymentStatus",
+        "notes",
+        "hasOutsource",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/staff/{uid}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Authenticated user role profiles for Admin/Technician RBAC."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Admin pre-approved emails for automatic role assignment."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LabSettings" },
+      "description": "Laboratory letterhead, pathologist info, WhatsApp template, and discount cap (doc id: lab)."
+    },
+    "/tests/{testId}": {
+      "schema": { "$ref": "#/entities/LabTest" },
+      "description": "Customizable in-house, rapid kit, and outsource test catalog with rates."
+    },
+    "/outsourceLabs/{labId}": {
+      "schema": { "$ref": "#/entities/OutsourceLab" },
+      "description": "Partner reference labs for outsourced tests."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PatientOrder" },
+      "description": "Patient registrations, ordered tests, results, rapid kit details, bills, and discounts."
+    }
+  }
+}

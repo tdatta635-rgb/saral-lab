@@ -1,0 +1,512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Hardened Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isReqString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isSafeImageDataUrl(val, maxLen) {
+      return val is string && (
+        val == '' ||
+        (val.size() <= maxLen && val.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$'))
+      );
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'tdatta635@gmail.com';
+    }
+
+    function staffDocPath(uid) {
+      return /databases/$(database)/documents/staff/$(uid);
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(staffDocPath(request.auth.uid)) &&
+        get(staffDocPath(request.auth.uid)).data.role == 'admin' &&
+        get(staffDocPath(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isTechnician() {
+      return isVerified() &&
+        exists(staffDocPath(request.auth.uid)) &&
+        get(staffDocPath(request.auth.uid)).data.role == 'technician' &&
+        get(staffDocPath(request.auth.uid)).data.active == true;
+    }
+
+    function isActiveStaff() {
+      return isAdmin() || isTechnician();
+    }
+
+    function hasMatchingInvite(roleVal) {
+      return isVerified() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/staffInvites/$(request.auth.token.email.lower().replace('@', '_at_').replace('\\.', '_dot_'))) &&
+        get(/databases/$(database)/documents/staffInvites/$(request.auth.token.email.lower().replace('@', '_at_').replace('\\.', '_dot_'))).data.role == roleVal;
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidStaff(data) {
+      return isValidId(data.uid) &&
+        isReqString(data.email, 3, 160) &&
+        isReqString(data.displayName, 1, 100) &&
+        data.role in ['admin', 'technician', 'pending'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return isReqString(data.email, 3, 160) &&
+        isReqString(data.displayName, 1, 100) &&
+        data.role in ['admin', 'technician'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return isReqString(data.labName, 1, 120) &&
+        isOptString(data.tagline, 160) &&
+        isOptString(data.registrationNo, 80) &&
+        isOptString(data.address, 240) &&
+        isOptString(data.phone, 40) &&
+        isOptString(data.email, 120) &&
+        (!('labLogoDataUrl' in data) || isSafeImageDataUrl(data.labLogoDataUrl, 120000)) &&
+        isOptString(data.pathologistName, 100) &&
+        isOptString(data.pathologistDegree, 120) &&
+        (!('pathologistSignatureDataUrl' in data) || isSafeImageDataUrl(data.pathologistSignatureDataUrl, 120000)) &&
+        isOptString(data.footerNote, 260) &&
+        data.maxTechnicianDiscountPct is number &&
+        data.maxTechnicianDiscountPct >= 0 &&
+        data.maxTechnicianDiscountPct <= 100 &&
+        data.showRapidKitMeta is bool &&
+        (!('includePdfHeader' in data) || data.includePdfHeader is bool) &&
+        (!('pdfTopMarginMm' in data) || (data.pdfTopMarginMm is number && data.pdfTopMarginMm >= 0 && data.pdfTopMarginMm <= 80)) &&
+        (!('clientName' in data) || isOptString(data.clientName, 120)) &&
+        (!('centerLocation' in data) || isOptString(data.centerLocation, 160)) &&
+        (!('reportFormat' in data) || data.reportFormat is map) &&
+        (!('billFormat' in data) || data.billFormat is map) &&
+        isOptString(data.whatsappTemplate, 600) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLabTest(data) {
+      return isValidId(data.id) &&
+        isReqString(data.name, 1, 120) &&
+        isReqString(data.code, 1, 32) &&
+        isReqString(data.category, 1, 60) &&
+        isReqString(data.sampleType, 1, 60) &&
+        data.executionMode in ['in_house', 'rapid_kit', 'outsource'] &&
+        data.rate is number &&
+        data.rate >= 0 &&
+        data.rate <= 1000000 &&
+        isOptString(data.defaultOutsourceLabId, 128) &&
+        isOptString(data.method, 120) &&
+        isOptString(data.kitName, 120) &&
+        data.parameters is list &&
+        data.parameters.size() <= 25 &&
+        (data.parameters.size() == 0 || data.parameters[0] is map) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOutsourceLab(data) {
+      return isValidId(data.id) &&
+        isReqString(data.name, 1, 120) &&
+        isOptString(data.contactPerson, 100) &&
+        isOptString(data.phone, 40) &&
+        isOptString(data.address, 240) &&
+        isOptString(data.notes, 300) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return isValidId(data.id) &&
+        isReqString(data.labNo, 1, 40) &&
+        isReqString(data.patientName, 1, 120) &&
+        data.age is number &&
+        data.age >= 0 &&
+        data.age <= 150 &&
+        data.ageUnit in ['Years', 'Months', 'Days'] &&
+        data.gender in ['Male', 'Female', 'Other'] &&
+        isOptString(data.mobile, 20) &&
+        isOptString(data.referredBy, 120) &&
+        isOptString(data.sampleType, 60) &&
+        isReqString(data.visitDate, 10, 10) &&
+        data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.orderStatus in ['pending', 'partial', 'ready', 'reported'] &&
+        data.tests is list &&
+        data.tests.size() >= 1 &&
+        data.tests.size() <= 30 &&
+        data.tests[0] is map &&
+        data.subtotal is number &&
+        data.subtotal >= 0 &&
+        data.subtotal <= 5000000 &&
+        data.discountType in ['percent', 'flat'] &&
+        data.discountValue is number &&
+        data.discountValue >= 0 &&
+        (
+          (data.discountType == 'percent' && data.discountValue <= 100) ||
+          (data.discountType == 'flat' && data.discountValue <= data.subtotal + 0.01)
+        ) &&
+        data.discountAmount is number &&
+        data.discountAmount >= 0 &&
+        data.discountAmount <= data.subtotal + 0.01 &&
+        data.totalAmount is number &&
+        data.totalAmount >= 0 &&
+        data.totalAmount <= data.subtotal + 0.01 &&
+        data.totalAmount >= (data.subtotal - data.discountAmount) - 0.5 &&
+        data.totalAmount <= (data.subtotal - data.discountAmount) + 0.5 &&
+        data.paidAmount is number &&
+        data.paidAmount >= 0 &&
+        data.paidAmount <= data.totalAmount + 0.5 &&
+        data.balanceDue is number &&
+        data.balanceDue >= 0 &&
+        data.balanceDue <= data.totalAmount + 0.5 &&
+        data.balanceDue >= (data.totalAmount - data.paidAmount) - 0.5 &&
+        data.balanceDue <= (data.totalAmount - data.paidAmount) + 0.5 &&
+        data.paymentMode in ['cash', 'upi', 'card', 'credit'] &&
+        data.paymentStatus in ['paid', 'partial', 'unpaid'] &&
+        isOptString(data.notes, 500) &&
+        data.hasOutsource is bool &&
+        (!('uhidNo' in data) || isOptString(data.uhidNo, 60)) &&
+        (!('ipOpNo' in data) || isOptString(data.ipOpNo, 60)) &&
+        (!('collectedAt' in data) || isOptString(data.collectedAt, 40)) &&
+        (!('receivedAt' in data) || isOptString(data.receivedAt, 40)) &&
+        (!('reportedAt' in data) || isOptString(data.reportedAt, 40)) &&
+        (!('clientName' in data) || isOptString(data.clientName, 120)) &&
+        (!('centerLocation' in data) || isOptString(data.centerLocation, 160)) &&
+        isValidId(data.createdBy) &&
+        isOptString(data.createdByName, 100) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /staff/{uid}
+    // ------------------------------------------------------------------
+    match /staff/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid) &&
+        isVerified() &&
+        isValidStaff(incoming()) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            request.auth.uid == uid &&
+            incoming().email == request.auth.token.email &&
+            (
+              (isBootstrappedAdmin() && incoming().role == 'admin' && incoming().active == true) ||
+              (incoming().role == 'pending' && incoming().active == false) ||
+              (incoming().role in ['admin', 'technician'] && incoming().active == true && hasMatchingInvite(incoming().role))
+            )
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isValidId(uid) &&
+        isVerified() &&
+        isValidStaff(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /staffInvites/{inviteId}
+    // ------------------------------------------------------------------
+    match /staffInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && isVerified() && (
+        isAdmin() ||
+        (request.auth.token.email is string && inviteId == request.auth.token.email.lower().replace('@', '_at_').replace('\\.', '_dot_'))
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidId(inviteId) &&
+        isAdmin() &&
+        isValidStaffInvite(incoming()) &&
+        incoming().keys().hasAll(['email', 'displayName', 'role', 'createdBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['email', 'displayName', 'role', 'createdBy', 'createdAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(inviteId) &&
+        isAdmin() &&
+        isValidStaffInvite(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+
+      allow delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /settings/{settingId}
+    // ------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isActiveStaff();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(settingId) &&
+        settingId == 'lab' &&
+        isAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().keys().hasAll([
+          'labName', 'tagline', 'registrationNo', 'address', 'phone', 'email',
+          'pathologistName', 'pathologistDegree', 'footerNote',
+          'maxTechnicianDiscountPct', 'showRapidKitMeta', 'whatsappTemplate',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'labName', 'tagline', 'registrationNo', 'address', 'phone', 'email', 'labLogoDataUrl',
+          'pathologistName', 'pathologistDegree', 'pathologistSignatureDataUrl', 'footerNote',
+          'maxTechnicianDiscountPct', 'showRapidKitMeta', 'includePdfHeader',
+          'pdfTopMarginMm', 'clientName', 'centerLocation', 'reportFormat',
+          'billFormat', 'whatsappTemplate', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId) &&
+        settingId == 'lab' &&
+        isAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'labName', 'tagline', 'registrationNo', 'address', 'phone', 'email', 'labLogoDataUrl',
+          'pathologistName', 'pathologistDegree', 'pathologistSignatureDataUrl', 'footerNote',
+          'maxTechnicianDiscountPct', 'showRapidKitMeta', 'includePdfHeader',
+          'pdfTopMarginMm', 'clientName', 'centerLocation', 'reportFormat',
+          'billFormat', 'whatsappTemplate', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /tests/{testId}
+    // ------------------------------------------------------------------
+    match /tests/{testId} {
+      allow get: if isValidId(testId) && isActiveStaff();
+      allow list: if isActiveStaff();
+
+      allow create: if isValidId(testId) &&
+        isAdmin() &&
+        isValidLabTest(incoming()) &&
+        incoming().keys().hasAll([
+          'id', 'name', 'code', 'category', 'sampleType', 'executionMode',
+          'rate', 'defaultOutsourceLabId', 'method', 'kitName', 'parameters',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'name', 'code', 'category', 'sampleType', 'executionMode',
+          'rate', 'defaultOutsourceLabId', 'method', 'kitName', 'parameters',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().id == testId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(testId) &&
+        isAdmin() &&
+        isValidLabTest(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'code', 'category', 'sampleType', 'executionMode',
+          'rate', 'defaultOutsourceLabId', 'method', 'kitName', 'parameters',
+          'active', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(testId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /outsourceLabs/{labId}
+    // ------------------------------------------------------------------
+    match /outsourceLabs/{labId} {
+      allow get: if isValidId(labId) && isActiveStaff();
+      allow list: if isActiveStaff();
+
+      allow create: if isValidId(labId) &&
+        isActiveStaff() &&
+        isValidOutsourceLab(incoming()) &&
+        incoming().keys().hasAll([
+          'id', 'name', 'contactPerson', 'phone', 'address', 'notes',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'name', 'contactPerson', 'phone', 'address', 'notes',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().id == labId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(labId) &&
+        isActiveStaff() &&
+        isValidOutsourceLab(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'contactPerson', 'phone', 'address', 'notes', 'active', 'updatedAt'
+            ])
+          ) ||
+          (
+            isTechnician() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'contactPerson', 'phone', 'address', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(labId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection: /orders/{orderId}
+    // ------------------------------------------------------------------
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isActiveStaff();
+      allow list: if isActiveStaff();
+
+      allow create: if isValidId(orderId) &&
+        isActiveStaff() &&
+        isValidOrder(incoming()) &&
+        incoming().keys().hasAll([
+          'id', 'labNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
+          'referredBy', 'sampleType', 'visitDate', 'orderStatus', 'tests',
+          'subtotal', 'discountType', 'discountValue', 'discountAmount',
+          'totalAmount', 'paidAmount', 'balanceDue', 'paymentMode',
+          'paymentStatus', 'notes', 'hasOutsource', 'createdBy',
+          'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'labNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
+          'referredBy', 'sampleType', 'visitDate', 'orderStatus', 'tests',
+          'subtotal', 'discountType', 'discountValue', 'discountAmount',
+          'totalAmount', 'paidAmount', 'balanceDue', 'paymentMode',
+          'paymentStatus', 'notes', 'hasOutsource', 'uhidNo', 'ipOpNo',
+          'collectedAt', 'receivedAt', 'reportedAt', 'clientName',
+          'centerLocation', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().id == orderId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          !exists(/databases/$(database)/documents/settings/lab) ||
+          incoming().subtotal == 0 ||
+          (incoming().discountAmount * 100 <= incoming().subtotal * get(/databases/$(database)/documents/settings/lab).data.maxTechnicianDiscountPct + 1)
+        );
+
+      allow update: if isValidId(orderId) &&
+        isActiveStaff() &&
+        isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().labNo == existing().labNo &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'patientName', 'age', 'ageUnit', 'gender', 'mobile', 'referredBy',
+              'sampleType', 'visitDate', 'orderStatus', 'tests', 'subtotal',
+              'discountType', 'discountValue', 'discountAmount', 'totalAmount',
+              'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus',
+              'notes', 'hasOutsource', 'uhidNo', 'ipOpNo', 'collectedAt',
+              'receivedAt', 'reportedAt', 'clientName', 'centerLocation', 'updatedAt'
+            ])
+          ) ||
+          (
+            isTechnician() &&
+            (
+              (
+                existing().orderStatus != 'reported' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'orderStatus', 'tests', 'paidAmount', 'balanceDue',
+                  'paymentMode', 'paymentStatus', 'notes', 'hasOutsource',
+                  'uhidNo', 'ipOpNo', 'collectedAt', 'receivedAt', 'reportedAt',
+                  'clientName', 'centerLocation', 'updatedAt'
+                ])
+              ) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus', 'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+  }
+}

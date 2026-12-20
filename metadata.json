@@ -1,0 +1,6 @@
+{
+  "name": "Saral Lab",
+  "description": "Simple pathology laboratory software for patient registration, blood and rapid kit testing, outsource lab tracking, billing with discounts, A4 PDF reports, WhatsApp sharing, and daily collection reports with Admin and Technician roles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

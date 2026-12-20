@@ -1,0 +1,687 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  calculateBill,
+  evaluateResultFlag,
+  deriveOrderStatus,
+  normalizePhoneForWhatsApp,
+  isValidWhatsAppPhone,
+  buildWhatsAppMessage,
+  buildWhatsAppUrl,
+  summarizeCollection,
+  escapeCsvCell,
+  isSafeImageDataUrl,
+  buildCollectionCsv,
+  emailToInviteKey,
+  generateLabNo,
+  findMatchingCatalogTest,
+  hasCatalogParameterDiff,
+  syncOrderTestWithCatalog,
+  formatReportAgeGender,
+  formatReportStatus,
+  formatReportDoctor,
+  formatReportTimestamp,
+  buildReportHeaderFields,
+  DEFAULT_REPORT_FORMAT,
+  resolveReportFormat,
+  resolveBillFormat,
+  PATIENT_TITLES,
+  formatPatientFullName,
+  applyDuePayment,
+} from './labLogic';
+import type { LabTest, OrderedTest, PatientOrder } from '../types';
+
+test('calculateBill applies percentage discount and enforces technician limit', () => {
+  const bill = calculateBill({
+    subtotal: 1000,
+    discountType: 'percent',
+    discountValue: 15,
+    paidAmount: 500,
+    role: 'technician',
+    maxTechnicianDiscountPct: 10,
+  });
+  assert.equal(bill.discountAmount, 150);
+  assert.equal(bill.totalAmount, 850);
+  assert.equal(bill.balanceDue, 350);
+  assert.equal(bill.paymentStatus, 'partial');
+  assert.equal(bill.exceedsTechLimit, true);
+});
+
+test('calculateBill allows admin override with flat discount', () => {
+  const bill = calculateBill({
+    subtotal: 800,
+    discountType: 'flat',
+    discountValue: 200,
+    paidAmount: 600,
+    role: 'admin',
+    maxTechnicianDiscountPct: 10,
+  });
+  assert.equal(bill.discountAmount, 200);
+  assert.equal(bill.discountPct, 25);
+  assert.equal(bill.totalAmount, 600);
+  assert.equal(bill.balanceDue, 0);
+  assert.equal(bill.paymentStatus, 'paid');
+  assert.equal(bill.exceedsTechLimit, false);
+});
+
+test('evaluateResultFlag handles gender-specific ranges and inequalities', () => {
+  const hb = {
+    paramType: 'numeric' as const,
+    refRange: '12.0 - 17.0',
+    refMale: '13.0 - 17.0',
+    refFemale: '12.0 - 15.0',
+    abnormalOptions: [],
+  };
+  assert.equal(evaluateResultFlag(hb, '12.5', 'Male'), 'low');
+  assert.equal(evaluateResultFlag(hb, '12.5', 'Female'), 'normal');
+  assert.equal(evaluateResultFlag(hb, '16.0', 'Female'), 'high');
+
+  const fbs = {
+    paramType: 'numeric' as const,
+    refRange: '< 100',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: [],
+  };
+  assert.equal(evaluateResultFlag(fbs, '92', 'Male'), 'normal');
+  assert.equal(evaluateResultFlag(fbs, '118', 'Male'), 'high');
+});
+
+test('evaluateResultFlag flags rapid kit reactive/positive results', () => {
+  const hiv = {
+    paramType: 'select' as const,
+    refRange: 'Non-Reactive',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: ['Reactive'],
+  };
+  assert.equal(evaluateResultFlag(hiv, 'Non-Reactive', 'Male'), 'normal');
+  assert.equal(evaluateResultFlag(hiv, 'Reactive', 'Male'), 'abnormal');
+  assert.equal(evaluateResultFlag(hiv, 'Positive', 'Female'), 'abnormal');
+});
+
+test('deriveOrderStatus tracks pending, partial, and ready', () => {
+  const mkTest = (verified: boolean, value = ''): OrderedTest => ({
+    testId: 't1',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Whole Blood',
+    executionMode: 'in_house',
+    rate: 300,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified,
+    parameters: [
+      {
+        id: 'hb',
+        name: 'Hemoglobin',
+        paramType: 'numeric',
+        unit: 'g/dL',
+        refRange: '12 - 17',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        value,
+        flag: 'none',
+      },
+    ],
+  });
+
+  assert.equal(deriveOrderStatus([mkTest(false, '')]), 'pending');
+  assert.equal(deriveOrderStatus([mkTest(false, '14.2')]), 'partial');
+  assert.equal(deriveOrderStatus([mkTest(true, '14.2')]), 'ready');
+});
+
+test('WhatsApp normalization and URL formatting', () => {
+  assert.equal(normalizePhoneForWhatsApp('9876543210'), '919876543210');
+  assert.equal(normalizePhoneForWhatsApp('09876543210'), '919876543210');
+  assert.equal(isValidWhatsAppPhone('9876543210'), true);
+  assert.equal(isValidWhatsAppPhone('12345'), false);
+  const url = buildWhatsAppUrl('9876543210', 'Hello Rahul');
+  assert.equal(url, 'https://wa.me/919876543210?text=Hello%20Rahul');
+  const openUrl = buildWhatsAppUrl('', 'Hello');
+  assert.equal(openUrl, 'https://wa.me/?text=Hello');
+});
+
+test('buildWhatsAppMessage generates tailored bill and due reminder messages', () => {
+  const sampleOrder: PatientOrder = {
+    id: 'ord_wa_1',
+    labNo: 'SL-20261220-001',
+    patientName: 'Mr. Rohan Das',
+    age: 30,
+    ageUnit: 'Years',
+    gender: 'Male',
+    mobile: '9876543210',
+    referredBy: 'Dr. SELF',
+    sampleType: 'Blood',
+    visitDate: '2026-12-20',
+    orderStatus: 'ready',
+    tests: [
+      {
+        testId: 't1',
+        name: 'CBC',
+        code: 'CBC',
+        category: 'Hematology',
+        sampleType: 'Blood',
+        executionMode: 'in_house',
+        rate: 300,
+        method: '',
+        kitName: '',
+        kitLotNo: '',
+        kitExpiry: '',
+        outsourceLabId: '',
+        outsourceLabName: '',
+        outsourceStatus: 'pending',
+        outsourceRefNo: '',
+        outsourceCost: 0,
+        remarks: '',
+        verified: true,
+        parameters: [],
+      },
+    ],
+    subtotal: 300,
+    discountType: 'flat',
+    discountValue: 50,
+    discountAmount: 50,
+    totalAmount: 250,
+    paidAmount: 100,
+    balanceDue: 150,
+    paymentMode: 'cash',
+    paymentStatus: 'partial',
+    hasOutsource: false,
+    notes: '',
+    createdBy: 'u1',
+    createdByName: 'Admin',
+  };
+
+  const billMsg = buildWhatsAppMessage({
+    order: sampleOrder,
+    labName: 'Saral Lab',
+    labPhone: '9000000000',
+    template: '',
+    includeResultsSummary: false,
+    mode: 'bill',
+  });
+  assert.match(billMsg, /\*BILL \/ RECEIPT\*/);
+  assert.match(billMsg, /CBC:/);
+  assert.match(billMsg, /Discount:/);
+  assert.match(billMsg, /Balance Due:/);
+  assert.match(billMsg, /Contact: 9000000000/);
+
+  const dueMsg = buildWhatsAppMessage({
+    order: sampleOrder,
+    labName: 'Saral Lab',
+    labPhone: '9000000000',
+    template: '',
+    includeResultsSummary: false,
+    mode: 'due',
+  });
+  assert.match(dueMsg, /gentle reminder/);
+  assert.match(dueMsg, /\*Balance Due:/);
+  assert.match(dueMsg, /SL-20261220-001/);
+
+  const bothMsg = buildWhatsAppMessage({
+    order: sampleOrder,
+    labName: 'Saral Lab',
+    labPhone: '9000000000',
+    template: '',
+    includeResultsSummary: false,
+    mode: 'both',
+  });
+  assert.match(bothMsg, /Pathology Report & Bill PDF/);
+  assert.match(bothMsg, /Report Status: READY/);
+  assert.match(bothMsg, /CBC:/);
+  assert.match(bothMsg, /Balance Due:/);
+});
+
+test('summarizeCollection and CSV export aggregate accurately', () => {
+  const orders: PatientOrder[] = [
+    {
+      id: 'ord_1',
+      labNo: 'SL-20261219-001',
+      patientName: 'Amit Sharma',
+      age: 34,
+      ageUnit: 'Years',
+      gender: 'Male',
+      mobile: '9876543210',
+      referredBy: 'Dr. Verma',
+      sampleType: 'Blood',
+      visitDate: '2026-12-19',
+      orderStatus: 'ready',
+      tests: [
+        {
+          testId: 'cbc',
+          name: 'CBC',
+          code: 'CBC',
+          category: 'Hematology',
+          sampleType: 'Blood',
+          executionMode: 'in_house',
+          rate: 300,
+          method: '',
+          kitName: '',
+          kitLotNo: '',
+          kitExpiry: '',
+          outsourceLabId: '',
+          outsourceLabName: '',
+          outsourceStatus: 'pending',
+          outsourceRefNo: '',
+          outsourceCost: 0,
+          remarks: '',
+          verified: true,
+          parameters: [],
+        },
+        {
+          testId: 'vitd',
+          name: 'Vitamin D',
+          code: 'VITD',
+          category: 'Special',
+          sampleType: 'Serum',
+          executionMode: 'outsource',
+          rate: 1200,
+          method: '',
+          kitName: '',
+          kitLotNo: '',
+          kitExpiry: '',
+          outsourceLabId: 'lab1',
+          outsourceLabName: 'Metro Ref Lab',
+          outsourceStatus: 'sent',
+          outsourceRefNo: '',
+          outsourceCost: 600,
+          remarks: '',
+          verified: false,
+          parameters: [],
+        },
+      ],
+      subtotal: 1500,
+      discountType: 'flat',
+      discountValue: 100,
+      discountAmount: 100,
+      totalAmount: 1400,
+      paidAmount: 1000,
+      balanceDue: 400,
+      paymentMode: 'upi',
+      paymentStatus: 'partial',
+      notes: '',
+      hasOutsource: true,
+      createdBy: 'u1',
+      createdByName: 'Admin',
+    },
+  ];
+  const s = summarizeCollection(orders);
+  assert.equal(s.patientCount, 1);
+  assert.equal(s.grossTotal, 1500);
+  assert.equal(s.totalDiscount, 100);
+  assert.equal(s.netBilled, 1400);
+  assert.equal(s.totalCollected, 1000);
+  assert.equal(s.totalDue, 400);
+  assert.equal(s.byPaymentMode.upi, 1000);
+  assert.equal(s.inHouseTestCount, 1);
+  assert.equal(s.outsourceTestCount, 1);
+  assert.equal(s.outsourceBilledValue, 1200);
+
+  const csv = buildCollectionCsv(orders);
+  assert.ok(csv.includes('SL-20261219-001'));
+  assert.ok(csv.includes('CBC; Vitamin D'));
+});
+
+test('emailToInviteKey and generateLabNo are safe', () => {
+  assert.equal(emailToInviteKey('Lab.Tech@Example.COM'), 'lab_dot_tech_at_example_dot_com');
+  assert.match(emailToInviteKey('Lab.Tech@Example.COM'), /^[a-zA-Z0-9_\-]+$/);
+  assert.equal(generateLabNo('2026-12-19', 4), 'SL-20261219-005');
+});
+
+test('catalog parameter sync hydrates empty orders, fills missing units, and preserves entered values', () => {
+  const catalogTest: LabTest = {
+    id: 'test_cbc',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Whole Blood',
+    executionMode: 'in_house',
+    rate: 300,
+    defaultOutsourceLabId: '',
+    method: 'Cell Counter',
+    kitName: '',
+    active: true,
+    parameters: [
+      {
+        id: 'p_hb',
+        name: 'Hemoglobin',
+        paramType: 'numeric',
+        unit: 'g/dL',
+        refRange: '12.0 - 17.0',
+        refMale: '13.0 - 17.0',
+        refFemale: '12.0 - 15.0',
+        options: [],
+        defaultValue: '',
+        abnormalOptions: [],
+      },
+      {
+        id: 'p_wbc',
+        name: 'TLC / WBC',
+        paramType: 'numeric',
+        unit: '/cumm',
+        refRange: '4000 - 11000',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        defaultValue: '',
+        abnormalOptions: [],
+      },
+    ],
+  };
+
+  // Case 1: Order created when test had 0 parameters -> hydrate pulls both parameters & units
+  const emptyOrderTest: OrderedTest = {
+    testId: 'test_cbc',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Whole Blood',
+    executionMode: 'in_house',
+    rate: 300,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified: false,
+    parameters: [],
+  };
+
+  assert.equal(findMatchingCatalogTest(emptyOrderTest, [catalogTest])?.id, 'test_cbc');
+  assert.equal(hasCatalogParameterDiff(emptyOrderTest, catalogTest), true);
+  const hydrated = syncOrderTestWithCatalog(emptyOrderTest, catalogTest, 'Male', 'hydrate');
+  assert.equal(hydrated.parameters.length, 2);
+  assert.equal(hydrated.parameters[0].unit, 'g/dL');
+  assert.equal(hydrated.parameters[1].unit, '/cumm');
+  assert.equal(hydrated.method, 'Cell Counter');
+  assert.equal(hasCatalogParameterDiff(hydrated, catalogTest), false);
+
+  // Case 2: Order had 1 parameter with value entered, missing unit, plus 1 custom row -> full sync preserves both
+  const partialOrderTest: OrderedTest = {
+    ...emptyOrderTest,
+    parameters: [
+      {
+        id: 'p_hb',
+        name: 'Hemoglobin',
+        paramType: 'numeric',
+        unit: '',
+        refRange: '',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        value: '11.5',
+        flag: 'none',
+      },
+      {
+        id: 'p_custom',
+        name: 'ESR (Extra)',
+        paramType: 'numeric',
+        unit: 'mm/hr',
+        refRange: '0 - 15',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        value: '18',
+        flag: 'high',
+      },
+    ],
+  };
+
+  assert.equal(hasCatalogParameterDiff(partialOrderTest, catalogTest), true);
+  const synced = syncOrderTestWithCatalog(partialOrderTest, catalogTest, 'Male', 'full');
+  assert.equal(synced.parameters.length, 3);
+  assert.equal(synced.parameters[0].name, 'Hemoglobin');
+  assert.equal(synced.parameters[0].unit, 'g/dL');
+  assert.equal(synced.parameters[0].value, '11.5');
+  assert.equal(synced.parameters[0].flag, 'low');
+  assert.equal(synced.parameters[1].name, 'TLC / WBC');
+  assert.equal(synced.parameters[1].unit, '/cumm');
+  assert.equal(synced.parameters[2].name, 'ESR (Extra)');
+  assert.equal(synced.parameters[2].value, '18');
+  // Ensure no undefined values sneak into Firestore payloads
+  for (const p of synced.parameters) {
+    assert.equal(typeof p.unit, 'string');
+    assert.equal(typeof p.refRange, 'string');
+    assert.equal(typeof p.refMale, 'string');
+    assert.equal(typeof p.refFemale, 'string');
+    assert.ok(Array.isArray(p.options));
+    assert.ok(Array.isArray(p.abnormalOptions));
+  }
+
+  // Case 3: Custom one-off order with same name & placeholder 'result' row auto-matches and hydrates
+  const placeholderOrderTest: OrderedTest = {
+    ...emptyOrderTest,
+    testId: 'custom_cbc_123',
+    code: 'CBC',
+    parameters: [
+      {
+        id: 'result',
+        name: 'CBC',
+        paramType: 'text',
+        unit: '',
+        refRange: '',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        value: '',
+        flag: 'none',
+      },
+    ],
+  };
+  assert.equal(findMatchingCatalogTest(placeholderOrderTest, [catalogTest])?.id, 'test_cbc');
+  const hydratedCustom = syncOrderTestWithCatalog(placeholderOrderTest, catalogTest, 'Female', 'hydrate');
+  assert.equal(hydratedCustom.parameters.length, 2);
+  assert.equal(hydratedCustom.parameters[0].unit, 'g/dL');
+});
+
+test('buildReportHeaderFields formats the 2-column pathology report box accurately', () => {
+  assert.equal(formatReportAgeGender(22, 'Years', 'Male'), '22 Y 0 M 0 D / M');
+  assert.equal(formatReportAgeGender(6, 'Months', 'Female'), '0 Y 6 M 0 D / F');
+  assert.equal(formatReportAgeGender(12, 'Days', 'Other'), '0 Y 0 M 12 D / O');
+  assert.equal(formatReportStatus('ready'), 'Final Report');
+  assert.equal(formatReportStatus('partial'), 'Partial Report');
+  assert.equal(formatReportStatus('pending'), 'Pending');
+  assert.equal(formatReportDoctor('Self'), 'Dr.SELF');
+  assert.equal(formatReportDoctor('Dr. Verma'), 'Dr. Verma');
+  assert.equal(formatReportTimestamp('17/Nov/2025 12:21PM'), '17/Nov/2025 12:21PM');
+  assert.equal(formatReportTimestamp(null, '2025-11-17'), '17/Nov/2025');
+
+  const fields = buildReportHeaderFields(
+    {
+      id: 'ord_r1',
+      labNo: 'DIHHOPV806',
+      patientName: 'Mr. GAURAV SINGH CHAUHAN',
+      age: 22,
+      ageUnit: 'Years',
+      gender: 'Male',
+      mobile: '9876543210',
+      referredBy: 'Self',
+      sampleType: 'Blood',
+      visitDate: '2025-11-17',
+      orderStatus: 'ready',
+      tests: [],
+      subtotal: 300,
+      discountType: 'flat',
+      discountValue: 0,
+      discountAmount: 0,
+      totalAmount: 300,
+      paidAmount: 300,
+      balanceDue: 0,
+      paymentMode: 'cash',
+      paymentStatus: 'paid',
+      notes: '',
+      hasOutsource: false,
+      uhidNo: '',
+      ipOpNo: '',
+      collectedAt: '17/Nov/2025 12:21PM',
+      reportedAt: '17/Nov/2025 07:23PM',
+      createdBy: 'u1',
+      createdByName: 'Admin',
+    },
+    {
+      labName: 'Saral Lab',
+      address: 'Main Road',
+      clientName: 'PCC SIDDHARTH VIHAR 2',
+      centerLocation: 'pratap vihar, Ghaziabad',
+    },
+  );
+
+  assert.equal(fields.left.length, 4);
+  assert.equal(fields.right.length, 4);
+  assert.deepEqual(fields.left[0], { label: 'Patient Name', value: 'Mr. GAURAV SINGH CHAUHAN' });
+  assert.deepEqual(fields.left[1], { label: 'Age/Gender', value: '22 Y 0 M 0 D / M' });
+  assert.deepEqual(fields.left[2], { label: 'UHID/MR No', value: 'NIL' });
+  assert.deepEqual(fields.left[3], { label: 'Ref Doctor', value: 'Dr.SELF' });
+  assert.deepEqual(fields.right[0], { label: 'Collected', value: '17/Nov/2025 12:21PM' });
+  assert.deepEqual(fields.right[1], { label: 'Reported', value: '17/Nov/2025 07:23PM' });
+  assert.deepEqual(fields.right[2], { label: 'Status', value: 'Final Report' });
+  assert.deepEqual(fields.right[3], { label: 'Address', value: 'pratap vihar, Ghaziabad' });
+});
+
+test('resolveReportFormat and resolveBillFormat apply custom labels and row toggles', () => {
+  const defaultBill = resolveBillFormat(null);
+  assert.equal(defaultBill.billTitle, 'BILL / RECEIPT');
+  assert.equal(defaultBill.tableStyle, 'plain');
+  assert.equal(defaultBill.showTestType, true);
+
+  const customFmt = resolveReportFormat({
+    reportFormat: {
+      ...DEFAULT_REPORT_FORMAT,
+      showUhid: false,
+      showVisitId: true,
+      labelVisitId: 'Sample ID',
+      labelAddress: 'Location',
+      uhidDefaultText: 'N/A',
+      tableStyle: 'grid',
+      boxStyle: 'single',
+    },
+  });
+  assert.equal(customFmt.tableStyle, 'grid');
+  assert.equal(customFmt.boxStyle, 'single');
+
+  const fields = buildReportHeaderFields(
+    {
+      id: 'ord_r2',
+      labNo: 'SL-20261220-007',
+      patientName: 'Sita Devi',
+      age: 40,
+      ageUnit: 'Years',
+      gender: 'Female',
+      mobile: '9876543210',
+      referredBy: 'Dr. Mehta',
+      sampleType: 'Blood',
+      visitDate: '2026-12-20',
+      orderStatus: 'pending',
+      tests: [],
+      subtotal: 500,
+      discountType: 'flat',
+      discountValue: 0,
+      discountAmount: 0,
+      totalAmount: 500,
+      paidAmount: 500,
+      balanceDue: 0,
+      paymentMode: 'upi',
+      paymentStatus: 'paid',
+      notes: '',
+      hasOutsource: false,
+      createdBy: 'u1',
+      createdByName: 'Admin',
+    },
+    {
+      labName: 'Saral Lab',
+      address: 'Station Road',
+      reportFormat: customFmt,
+    },
+  );
+  assert.ok(fields.left.every((r) => r.label !== 'UHID/MR No'));
+  assert.ok(fields.left.some((r) => r.label === 'Sample ID' && r.value === 'SL-20261220-007'));
+  assert.ok(fields.right.some((r) => r.label === 'Location' && r.value === 'Station Road'));
+});
+
+test('PATIENT_TITLES includes all requested titles and formatPatientFullName formats cleanly', () => {
+  const expected = [
+    'NONE',
+    'BABY',
+    'BABY OF MALE',
+    'BABY OF FEMALE',
+    'DR',
+    'MASTER',
+    'MISTRESS',
+    'MR',
+    'MRS',
+    'MS',
+  ];
+  assert.deepEqual([...PATIENT_TITLES], expected);
+  assert.equal(formatPatientFullName('NONE', 'Ramesh'), 'Ramesh');
+  assert.equal(formatPatientFullName('MR', 'Ramesh'), 'MR. Ramesh');
+  assert.equal(formatPatientFullName('MRS', 'Sunita'), 'MRS. Sunita');
+  assert.equal(formatPatientFullName('MS', 'Anita'), 'MS. Anita');
+  assert.equal(formatPatientFullName('DR', 'Sharma'), 'DR. Sharma');
+  assert.equal(formatPatientFullName('BABY OF MALE', 'Rani'), 'BABY OF MALE Rani');
+  assert.equal(formatPatientFullName('BABY OF FEMALE', 'Priya'), 'BABY OF FEMALE Priya');
+  assert.equal(formatPatientFullName('BABY', 'Aarav'), 'BABY Aarav');
+  assert.equal(formatPatientFullName('MASTER', 'Rohan'), 'MASTER Rohan');
+  assert.equal(formatPatientFullName('MISTRESS', 'Meera'), 'MISTRESS Meera');
+  assert.equal(formatPatientFullName('MR', '   '), '');
+});
+
+test('applyDuePayment handles partial, full, and overpayment clamping cleanly', () => {
+  const partial = applyDuePayment({ totalAmount: 1000, currentPaidAmount: 300, receivedNow: 250 });
+  assert.equal(partial.acceptedAmount, 250);
+  assert.equal(partial.paidAmount, 550);
+  assert.equal(partial.balanceDue, 450);
+  assert.equal(partial.paymentStatus, 'partial');
+
+  const full = applyDuePayment({ totalAmount: 1000, currentPaidAmount: 550, receivedNow: 450 });
+  assert.equal(full.acceptedAmount, 450);
+  assert.equal(full.paidAmount, 1000);
+  assert.equal(full.balanceDue, 0);
+  assert.equal(full.paymentStatus, 'paid');
+
+  const over = applyDuePayment({ totalAmount: 500, currentPaidAmount: 200, receivedNow: 900 });
+  assert.equal(over.acceptedAmount, 300);
+  assert.equal(over.paidAmount, 500);
+  assert.equal(over.balanceDue, 0);
+  assert.equal(over.paymentStatus, 'paid');
+
+  const zero = applyDuePayment({ totalAmount: 0, currentPaidAmount: 0, receivedNow: 50 });
+  assert.equal(zero.acceptedAmount, 0);
+  assert.equal(zero.balanceDue, 0);
+  assert.equal(zero.paymentStatus, 'paid');
+});
+
+test('escapeCsvCell neutralizes spreadsheet formula injection and isSafeImageDataUrl blocks SVG', () => {
+  assert.equal(escapeCsvCell('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"');
+  assert.equal(escapeCsvCell('+SUM(A1:A2)'), "'+SUM(A1:A2)");
+  assert.equal(escapeCsvCell('-100'), "'-100");
+  assert.equal(escapeCsvCell('@evil'), "'@evil");
+  assert.equal(escapeCsvCell(-100), '-100');
+  assert.equal(escapeCsvCell('Rahul Sharma'), 'Rahul Sharma');
+
+  assert.equal(isSafeImageDataUrl(''), true);
+  assert.equal(isSafeImageDataUrl('data:image/png;base64,iVBORw0KGgo='), true);
+  assert.equal(isSafeImageDataUrl('data:image/jpeg;base64,/9j/4AAQ='), true);
+  assert.equal(isSafeImageDataUrl('data:image/svg+xml;base64,PHN2Zz4='), false);
+  assert.equal(isSafeImageDataUrl('javascript:alert(1)'), false);
+});
+
