@@ -12,6 +12,7 @@ import {
   Clock,
   IndianRupee,
   Pencil,
+  UserPlus,
 } from 'lucide-react';
 import type { OrderStatus, PatientOrder, UserRole } from '../types';
 import {
@@ -28,6 +29,7 @@ interface OrdersViewProps {
   role: UserRole;
   onOpenOrder: (order: PatientOrder, initialSection: 'results' | 'report' | 'bill') => void;
   onEditRegistration: (order: PatientOrder) => void;
+  onNewPatient: () => void;
   onOpenWhatsApp: (order: PatientOrder, mode?: WhatsAppSendMode) => void;
   onDeleteOrder: (orderId: string) => Promise<void>;
 }
@@ -37,6 +39,7 @@ export function OrdersView({
   role,
   onOpenOrder,
   onEditRegistration,
+  onNewPatient,
   onOpenWhatsApp,
   onDeleteOrder,
 }: OrdersViewProps) {
@@ -149,9 +152,9 @@ export function OrdersView({
         </div>
       </section>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
-        <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
-          <div className="relative flex-1 max-w-md">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col xl:flex-row gap-3 xl:items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -161,25 +164,35 @@ export function OrdersView({
               className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
-          <input
-            type="date"
-            aria-label="Filter by visit date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 tabular-nums"
-          />
-          {dateFilter && (
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <input
+              type="date"
+              aria-label="Filter by visit date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="flex-1 sm:flex-none px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 tabular-nums"
+            />
+            {dateFilter && (
+              <button
+                type="button"
+                onClick={() => setDateFilter('')}
+                className="px-3 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              >
+                All Dates
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setDateFilter('')}
-              className="px-3 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              onClick={onNewPatient}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gradient-to-r from-[#0D9488] to-[#0284C7] hover:from-[#0F766E] hover:to-[#0369A1] text-white shadow-sm hover:shadow whitespace-nowrap shrink-0 cursor-pointer transition-all"
             >
-              All Dates
+              <UserPlus className="w-4 h-4" />
+              New Patient
             </button>
-          )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto border border-slate-200/80">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto border border-slate-200/80 shrink-0">
           {([
             ['all', 'All'],
             ['pending', 'Pending'],
