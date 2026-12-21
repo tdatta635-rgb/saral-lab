@@ -35,6 +35,9 @@ import {
   isOutsourcedTest,
   getPrintableReportTests,
   getPrintableReportCategories,
+  testHasEnteredValues,
+  buildOrderedTestFromCatalog,
+  recalculateEditedOrder,
   HOME_COLLECTION_TEST_ID,
 } from './labLogic';
 import type { LabTest, OrderedTest, PatientOrder } from '../types';
@@ -915,5 +918,180 @@ test('outsourced tests and empty outsource categories are excluded from printabl
   assert.equal(summary.outsourceTestCount, 1);
   assert.equal(summary.outsourceBilledValue, 1200);
   assert.equal(summary.netBilled, 3650);
+});
+
+test('recalculateEditedOrder preserves entered values, drops removed tests, adds blank tests, and recalculates billing', () => {
+  const cbcWithValue: OrderedTest = {
+    testId: 'cbc',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Whole Blood',
+    executionMode: 'in_house',
+    rate: 400,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: 'Normal smear',
+    verified: true,
+    parameters: [
+      {
+        id: 'hb',
+        name: 'Hemoglobin',
+        paramType: 'numeric',
+        unit: 'g/dL',
+        refRange: '12 - 17',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        value: '13.8',
+        flag: 'normal',
+      },
+    ],
+  };
+
+  const wrongTest: OrderedTest = {
+    ...cbcWithValue,
+    testId: 'lipid',
+    name: 'Lipid Profile',
+    code: 'LIP',
+    rate: 600,
+    verified: false,
+    remarks: '',
+    parameters: [
+      {
+        ...cbcWithValue.parameters[0],
+        id: 'chol',
+        name: 'Total Cholesterol',
+        value: '190',
+      },
+    ],
+  };
+
+  const original: PatientOrder = {
+    id: 'o3',
+    labNo: 'SL-20261221-003',
+    patientName: 'Ramesh',
+    age: 35,
+    ageUnit: 'Years',
+    gender: 'Male',
+    mobile: '9876500000',
+    sampleType: 'Whole Blood',
+    referredBy: 'Self',
+    visitDate: '2026-12-21',
+    orderStatus: 'partial',
+    tests: [cbcWithValue, wrongTest],
+    subtotal: 1000,
+    discountType: 'percent',
+    discountValue: 10,
+    discountAmount: 100,
+    totalAmount: 900,
+    paidAmount: 500,
+    balanceDue: 400,
+    paymentMode: 'cash',
+    paymentStatus: 'partial',
+    hasOutsource: false,
+    notes: '',
+    createdBy: 'u1',
+    createdByName: 'Tech',
+  };
+
+  const tshCatalog: LabTest = {
+    id: 'tsh',
+    name: 'TSH',
+    code: 'TSH',
+    category: 'Thyroid',
+    sampleType: 'Serum',
+    executionMode: 'in_house',
+    rate: 500,
+    defaultOutsourceLabId: '',
+    method: 'CLIA',
+    kitName: '',
+    active: true,
+    parameters: [
+      {
+        id: 'tsh_val',
+        name: 'TSH',
+        paramType: 'numeric',
+        unit: 'uIU/mL',
+        refRange: '0.4 - 4.0',
+        refMale: '',
+        refFemale: '',
+        options: [],
+        abnormalOptions: [],
+        defaultValue: '',
+      },
+    ],
+  };
+
+  assert.equal(testHasEnteredValues(cbcWithValue), true);
+  const blankTsh = buildOrderedTestFromCatalog(tshCatalog, []);
+  assert.equal(testHasEnteredValues(blankTsh), false);
+
+  // Keep CBC (entered values preserved), remove Lipid, add blank TSH
+  const edited = recalculateEditedOrder(original, {
+    patientName: 'Ramesh Kumar',
+    age: 36,
+    ageUnit: 'Years',
+    gender: 'Male',
+    mobile: '9876543211',
+    referredBy: 'Dr. Verma',
+    tests: [
+      { ...cbcWithValue, parameters: [] }, // even if caller passed stripped copy, original values survive
+      blankTsh,
+    ],
+  });
+
+  assert.equal(edited.order.patientName, 'Ramesh Kumar');
+  assert.equal(edited.order.age, 36);
+  assert.equal(edited.order.referredBy, 'Dr. Verma');
+  assert.equal(edited.order.tests.length, 2);
+  assert.equal(edited.order.tests[0].parameters[0].value, '13.8');
+  assert.equal(edited.order.tests[0].verified, true);
+  assert.equal(edited.order.tests[1].testId, 'tsh');
+  assert.equal(edited.order.tests[1].parameters[0].value, '');
+  assert.equal(edited.order.subtotal, 900);
+  assert.equal(edited.order.discountAmount, 90);
+  assert.equal(edited.order.totalAmount, 810);
+  assert.equal(edited.order.paidAmount, 500);
+  assert.equal(edited.order.balanceDue, 310);
+  assert.equal(edited.order.paymentStatus, 'partial');
+  assert.equal(edited.overpaidRefund, 0);
+  assert.equal(edited.order.orderStatus, 'partial');
+
+  // Test overpayment refund & flat discount clamping when subtotal shrinks below flat discount & paidAmount
+  const flatOriginal: PatientOrder = {
+    ...original,
+    discountType: 'flat',
+    discountValue: 500,
+    discountAmount: 500,
+    totalAmount: 500,
+    paidAmount: 450,
+    balanceDue: 50,
+    paymentStatus: 'partial',
+  };
+  const shrunk = recalculateEditedOrder(flatOriginal, {
+    patientName: 'Ramesh',
+    age: 35,
+    ageUnit: 'Years',
+    gender: 'Male',
+    mobile: '',
+    referredBy: 'Self',
+    tests: [cbcWithValue], // subtotal 400 < flat discount 500
+  });
+  assert.equal(shrunk.discountClamped, true);
+  assert.equal(shrunk.order.discountValue, 400);
+  assert.equal(shrunk.order.totalAmount, 0);
+  assert.equal(shrunk.order.paidAmount, 0);
+  assert.equal(shrunk.overpaidRefund, 450);
+  assert.equal(shrunk.order.balanceDue, 0);
+  assert.equal(shrunk.order.paymentStatus, 'paid');
 });
 

@@ -491,13 +491,29 @@ service cloud.firestore {
             isTechnician() &&
             (
               (
-                existing().orderStatus != 'reported' &&
                 incoming().diff(existing()).affectedKeys().hasOnly([
-                  'orderStatus', 'tests', 'paidAmount', 'balanceDue',
+                  'patientName', 'age', 'ageUnit', 'gender', 'mobile', 'referredBy',
+                  'sampleType', 'orderStatus', 'tests', 'subtotal', 'discountValue',
+                  'discountAmount', 'totalAmount', 'paidAmount', 'balanceDue',
                   'paymentMode', 'paymentStatus', 'notes', 'hasOutsource',
                   'uhidNo', 'ipOpNo', 'collectedAt', 'receivedAt', 'reportedAt',
                   'clientName', 'centerLocation', 'updatedAt'
-                ])
+                ]) &&
+                incoming().discountValue <= existing().discountValue &&
+                (
+                  incoming().discountType == 'flat' ||
+                  incoming().discountValue == existing().discountValue
+                ) &&
+                incoming().discountAmount <= (
+                  incoming().discountType == 'percent'
+                    ? (incoming().subtotal * incoming().discountValue) / 100 + 0.5
+                    : incoming().discountValue + 0.5
+                ) &&
+                incoming().discountAmount >= (
+                  incoming().discountType == 'percent'
+                    ? (incoming().subtotal * incoming().discountValue) / 100 - 0.5
+                    : incoming().discountValue - 0.5
+                )
               ) ||
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus', 'updatedAt'

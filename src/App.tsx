@@ -71,6 +71,7 @@ import { DashboardView } from './components/DashboardView';
 import { RegisterPatientView } from './components/RegisterPatientView';
 import { OrdersView } from './components/OrdersView';
 import { OrderDetailModal } from './components/OrderDetailModal';
+import { EditRegistrationModal } from './components/EditRegistrationModal';
 import { OutsourceView } from './components/OutsourceView';
 import { DailyCollectionView } from './components/DailyCollectionView';
 import { CatalogView } from './components/CatalogView';
@@ -128,6 +129,7 @@ function SaralLabApp() {
   const [toast, setToast] = useState('');
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<'results' | 'report' | 'bill'>('results');
   const [whatsAppState, setWhatsAppState] = useState<{
     order: PatientOrder;
@@ -500,21 +502,29 @@ function SaralLabApp() {
       setIfChanged('clientName', nextClient, existing?.clientName ?? '');
       setIfChanged('centerLocation', nextCenter, existing?.centerLocation ?? '');
 
-      // Admin-only patient identity & billing total fields
+      // Registration details & recalculated billing allowed for both active technicians and admins
+      setIfChanged('patientName', updated.patientName, existing?.patientName);
+      setIfChanged('age', updated.age, existing?.age);
+      setIfChanged('ageUnit', updated.ageUnit, existing?.ageUnit);
+      setIfChanged('gender', updated.gender, existing?.gender);
+      setIfChanged('mobile', String(updated.mobile || '').slice(0, 20), existing?.mobile ?? '');
+      setIfChanged('referredBy', String(updated.referredBy || '').slice(0, 120), existing?.referredBy ?? '');
+      setIfChanged('sampleType', String(updated.sampleType || '').slice(0, 60), existing?.sampleType ?? '');
+      setIfChanged('subtotal', updated.subtotal, existing?.subtotal);
+      setIfChanged('discountAmount', updated.discountAmount, existing?.discountAmount);
+      setIfChanged('totalAmount', updated.totalAmount, existing?.totalAmount);
+
       if (isAdmin) {
-        setIfChanged('patientName', updated.patientName, existing?.patientName);
-        setIfChanged('age', updated.age, existing?.age);
-        setIfChanged('ageUnit', updated.ageUnit, existing?.ageUnit);
-        setIfChanged('gender', updated.gender, existing?.gender);
-        setIfChanged('mobile', String(updated.mobile || '').slice(0, 20), existing?.mobile ?? '');
-        setIfChanged('referredBy', String(updated.referredBy || '').slice(0, 120), existing?.referredBy ?? '');
-        setIfChanged('sampleType', String(updated.sampleType || '').slice(0, 60), existing?.sampleType ?? '');
         setIfChanged('visitDate', updated.visitDate, existing?.visitDate);
-        setIfChanged('subtotal', updated.subtotal, existing?.subtotal);
         setIfChanged('discountType', updated.discountType, existing?.discountType);
         setIfChanged('discountValue', updated.discountValue, existing?.discountValue);
-        setIfChanged('discountAmount', updated.discountAmount, existing?.discountAmount);
-        setIfChanged('totalAmount', updated.totalAmount, existing?.totalAmount);
+      } else if (
+        existing &&
+        updated.discountType === 'flat' &&
+        updated.discountValue < existing.discountValue
+      ) {
+        // Technicians may only clamp flat discounts downward when subtotal shrinks
+        setIfChanged('discountValue', updated.discountValue, existing.discountValue);
       }
 
       if (Object.keys(patch).length <= 1) {
@@ -795,6 +805,7 @@ function SaralLabApp() {
   const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
   const currentTabMeta = visibleNav.find((n) => n.id === activeTab) || visibleNav[0];
   const selectedOrder = selectedOrderId ? orders.find((o) => o.id === selectedOrderId) || null : null;
+  const editingOrder = editingOrderId ? orders.find((o) => o.id === editingOrderId) || null : null;
 
   return (
     <div className="min-h-screen bg-[#F1F5F9] flex">
@@ -965,6 +976,7 @@ function SaralLabApp() {
                 setSelectedOrderId(ord.id);
                 setSelectedSection(sec);
               }}
+              onEditRegistration={(ord) => setEditingOrderId(ord.id)}
               onOpenWhatsApp={openWhatsApp}
               onDeleteOrder={handleDeleteOrder}
             />
@@ -1035,6 +1047,16 @@ function SaralLabApp() {
           onSaveOrder={handleSaveOrder}
           onDeleteOrder={isAdmin ? handleDeleteOrder : undefined}
           onOpenWhatsApp={openWhatsApp}
+        />
+      )}
+
+      {editingOrder && (
+        <EditRegistrationModal
+          order={editingOrder}
+          catalogTests={tests}
+          outsourceLabs={outsourceLabs}
+          onClose={() => setEditingOrderId(null)}
+          onSaveOrder={handleSaveOrder}
         />
       )}
 

@@ -8,6 +8,7 @@ import type {
   OrderParameterResult,
   OrderStatus,
   OrderedTest,
+  OutsourceLab,
   PatientOrder,
   PaymentMode,
   PaymentStatus,
@@ -367,6 +368,158 @@ export function deriveOrderStatus(tests: OrderedTest[]): OrderStatus {
 
 export function isOrderReportReady(orderStatus: OrderStatus): boolean {
   return orderStatus === 'ready' || orderStatus === 'reported';
+}
+
+export function testHasEnteredValues(test: OrderedTest): boolean {
+  if (isServiceChargeTest(test)) return false;
+  if (test.verified) return true;
+  if (test.executionMode === 'outsource' && test.outsourceStatus !== 'pending') return true;
+  return (test.parameters || []).some((p) => String(p.value || '').trim().length > 0);
+}
+
+export function buildOrderedTestFromCatalog(
+  test: LabTest,
+  outsourceLabs: OutsourceLab[],
+): OrderedTest {
+  const defaultLab =
+    outsourceLabs.find((l) => l.id === test.defaultOutsourceLabId) || outsourceLabs[0];
+  return {
+    testId: test.id,
+    name: test.name,
+    code: test.code,
+    category: test.category,
+    sampleType: test.sampleType,
+    executionMode: test.executionMode,
+    rate: test.rate,
+    method: test.method,
+    kitName: test.kitName,
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: test.executionMode === 'outsource' ? defaultLab?.id || '' : '',
+    outsourceLabName: test.executionMode === 'outsource' ? defaultLab?.name || '' : '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified: false,
+    parameters: (test.parameters || [])
+      .filter((p) => String(p.name || '').trim().length > 0)
+      .map((p) => ({
+        id: String(p.id || '').trim() || `p_${Date.now().toString(36)}`,
+        name: String(p.name || '').trim(),
+        paramType: p.paramType === 'select' || p.paramType === 'text' ? p.paramType : 'numeric',
+        unit: String(p.unit || '').trim(),
+        refRange: String(p.refRange || '').trim(),
+        refMale: String(p.refMale || '').trim(),
+        refFemale: String(p.refFemale || '').trim(),
+        options: Array.isArray(p.options)
+          ? p.options.map((o) => String(o || '').trim()).filter(Boolean)
+          : [],
+        abnormalOptions: Array.isArray(p.abnormalOptions)
+          ? p.abnormalOptions.map((o) => String(o || '').trim()).filter(Boolean)
+          : [],
+        value: String(p.defaultValue || ''),
+        flag: 'none',
+      })),
+  };
+}
+
+export interface EditedOrderResult {
+  order: PatientOrder;
+  overpaidRefund: number;
+  discountClamped: boolean;
+}
+
+export function recalculateEditedOrder(
+  originalOrder: PatientOrder,
+  edits: {
+    patientName: string;
+    age: number;
+    ageUnit: AgeUnit;
+    gender: Gender;
+    mobile: string;
+    referredBy: string;
+    tests: OrderedTest[];
+  },
+): EditedOrderResult {
+  // Preserve original OrderedTest objects (entered values, flags, remarks, verification, outsource tracking)
+  // for any test kept by testId; drop removed tests; keep newly added tests blank.
+  const existingById = new Map<string, OrderedTest>();
+  for (const t of originalOrder.tests) {
+    existingById.set(t.testId, t);
+  }
+
+  const nextTests = edits.tests.map((incoming) => {
+    const prev = existingById.get(incoming.testId);
+    if (!prev) return incoming;
+    // Allow updating Home Collection Fee rate while keeping all medical test results untouched
+    if (isServiceChargeTest(incoming) && incoming.rate !== prev.rate) {
+      return { ...prev, rate: Math.max(0, round2(Number.isFinite(incoming.rate) ? incoming.rate : 0)) };
+    }
+    return prev;
+  });
+
+  const subtotal = Math.max(
+    0,
+    round2(nextTests.reduce((sum, t) => sum + (Number.isFinite(t.rate) ? Math.max(0, t.rate) : 0), 0)),
+  );
+
+  const discountType = originalOrder.discountType;
+  let discountValue = Math.max(0, Number.isFinite(originalOrder.discountValue) ? originalOrder.discountValue : 0);
+  let discountClamped = false;
+
+  let discountAmount = 0;
+  if (discountType === 'percent') {
+    const pct = Math.min(100, discountValue);
+    discountValue = pct;
+    discountAmount = round2((subtotal * pct) / 100);
+  } else {
+    if (discountValue > subtotal) {
+      discountValue = subtotal;
+      discountClamped = true;
+    }
+    discountAmount = Math.min(subtotal, round2(discountValue));
+  }
+
+  const totalAmount = Math.max(0, round2(subtotal - discountAmount));
+  const alreadyPaid = Math.max(0, round2(Number.isFinite(originalOrder.paidAmount) ? originalOrder.paidAmount : 0));
+  const overpaidRefund = Math.max(0, round2(alreadyPaid - totalAmount));
+  const paidAmount = Math.min(totalAmount, alreadyPaid);
+  const balanceDue = Math.max(0, round2(totalAmount - paidAmount));
+  const paymentStatus: PaymentStatus =
+    totalAmount === 0 || balanceDue === 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
+
+  const hasOutsource = nextTests.some((t) => t.executionMode === 'outsource');
+  const medicalTests = nextTests.filter((t) => !isServiceChargeTest(t));
+  const sampleTypes = Array.from(new Set(medicalTests.map((t) => String(t.sampleType || '').trim()).filter(Boolean)));
+  const nextSampleType = (sampleTypes.join(', ') || originalOrder.sampleType || 'Blood').slice(0, 60);
+  const orderStatus = deriveOrderStatus(nextTests);
+
+  return {
+    order: {
+      ...originalOrder,
+      patientName: edits.patientName.trim().slice(0, 120),
+      age: Math.min(150, Math.max(0, Number.isFinite(edits.age) ? edits.age : 0)),
+      ageUnit: edits.ageUnit,
+      gender: edits.gender,
+      mobile: edits.mobile.trim().slice(0, 20),
+      referredBy: (edits.referredBy.trim() || 'Self').slice(0, 120),
+      sampleType: nextSampleType,
+      tests: nextTests,
+      orderStatus,
+      hasOutsource,
+      subtotal,
+      discountType,
+      discountValue,
+      discountAmount,
+      totalAmount,
+      paidAmount,
+      balanceDue,
+      paymentStatus,
+    },
+    overpaidRefund,
+    discountClamped,
+  };
 }
 
 export type WhatsAppSendMode = 'report' | 'bill' | 'both' | 'due';

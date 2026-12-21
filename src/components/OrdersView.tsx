@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   IndianRupee,
+  Pencil,
 } from 'lucide-react';
 import type { OrderStatus, PatientOrder, UserRole } from '../types';
 import {
@@ -26,6 +27,7 @@ interface OrdersViewProps {
   orders: PatientOrder[];
   role: UserRole;
   onOpenOrder: (order: PatientOrder, initialSection: 'results' | 'report' | 'bill') => void;
+  onEditRegistration: (order: PatientOrder) => void;
   onOpenWhatsApp: (order: PatientOrder, mode?: WhatsAppSendMode) => void;
   onDeleteOrder: (orderId: string) => Promise<void>;
 }
@@ -34,6 +36,7 @@ export function OrdersView({
   orders,
   role,
   onOpenOrder,
+  onEditRegistration,
   onOpenWhatsApp,
   onDeleteOrder,
 }: OrdersViewProps) {
@@ -323,6 +326,15 @@ export function OrdersView({
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onEditRegistration(order)}
+                            title="Edit Registration"
+                            aria-label={`Edit registration for ${order.patientName}`}
+                            className="p-1.5 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 hover:text-amber-950 border border-amber-200/80 cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => onOpenOrder(order, 'results')}
