@@ -913,7 +913,7 @@ function SaralLabApp() {
           <button
             type="button"
             onClick={() => setActiveTab('register')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg bg-teal-700 hover:bg-teal-800 text-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gradient-to-r from-[#0D9488] to-[#0284C7] hover:from-[#0F766E] hover:to-[#0369A1] text-white shadow-sm hover:shadow whitespace-nowrap shrink-0 cursor-pointer transition-all"
           >
             <UserPlus className="w-4 h-4" />
             New Patient

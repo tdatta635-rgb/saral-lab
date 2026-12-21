@@ -1,7 +1,26 @@
 import { useMemo, useState } from 'react';
-import { Search, Trash2, MessageSquare, FileText, Receipt, FlaskConical } from 'lucide-react';
+import {
+  Search,
+  Trash2,
+  MessageSquare,
+  FileText,
+  Receipt,
+  FlaskConical,
+  Printer,
+  Users,
+  CheckCircle2,
+  Clock,
+  IndianRupee,
+} from 'lucide-react';
 import type { OrderStatus, PatientOrder, UserRole } from '../types';
-import { formatDisplayDate, formatINR, isOrderReportReady, type WhatsAppSendMode } from '../utils/labLogic';
+import {
+  formatDisplayDate,
+  formatINR,
+  isOrderReportReady,
+  summarizeCollection,
+  todayIsoDate,
+  type WhatsAppSendMode,
+} from '../utils/labLogic';
 
 interface OrdersViewProps {
   orders: PatientOrder[];
@@ -49,9 +68,85 @@ export function OrdersView({
 
   const dueCount = useMemo(() => orders.filter((o) => o.balanceDue > 0).length, [orders]);
 
+  const stats = useMemo(() => {
+    const today = todayIsoDate();
+    const todayOrders = orders.filter((o) => o.visitDate === today);
+    const todaySummary = summarizeCollection(todayOrders);
+    let readyCount = 0;
+    let pendingCount = 0;
+    for (const o of orders) {
+      if (isOrderReportReady(o.orderStatus)) readyCount += 1;
+      else pendingCount += 1;
+    }
+    return {
+      totalPatients: orders.length,
+      readyReports: readyCount,
+      pendingOrInProgress: pendingCount,
+      todayCollection: todaySummary.totalCollected,
+      todayDue: todaySummary.totalDue,
+    };
+  }, [orders]);
+
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+      {/* 4 Colourful Summary Stat Cards */}
+      <section aria-label="Patients and Reports Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-[#EFF6FF] border border-blue-200/80 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-blue-800/90">Total Patients</p>
+            <p className="text-2xl font-bold text-blue-950 font-mono tabular-nums mt-0.5">
+              {stats.totalPatients}
+            </p>
+            <p className="text-[11px] text-blue-700 mt-0.5">All registered orders</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Users className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-[#ECFDF5] border border-emerald-200/80 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-emerald-800/90">Ready Reports</p>
+            <p className="text-2xl font-bold text-emerald-950 font-mono tabular-nums mt-0.5">
+              {stats.readyReports}
+            </p>
+            <p className="text-[11px] text-emerald-700 mt-0.5">Values entered & ready</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-[#FFF7ED] border border-orange-200/80 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-amber-800/90">Pending / In Progress</p>
+            <p className="text-2xl font-bold text-orange-950 font-mono tabular-nums mt-0.5">
+              {stats.pendingOrInProgress}
+            </p>
+            <p className="text-[11px] text-amber-700 mt-0.5">Need entry or verification</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Clock className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-[#FAF5FF] border border-purple-200/80 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-purple-800/90">Today's Collection</p>
+            <p className="text-2xl font-bold text-purple-950 font-mono tabular-nums mt-0.5 truncate">
+              {formatINR(stats.todayCollection)}
+            </p>
+            <p className="text-[11px] text-purple-700 mt-0.5 tabular-nums">
+              {stats.todayDue > 0 ? `Due today: ${formatINR(stats.todayDue)}` : 'All paid today'}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <IndianRupee className="w-5 h-5" />
+          </div>
+        </div>
+      </section>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
         <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -81,7 +176,7 @@ export function OrdersView({
           )}
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto border border-slate-200/80">
           {([
             ['all', 'All'],
             ['pending', 'Pending'],
@@ -94,8 +189,10 @@ export function OrdersView({
               key={key}
               type="button"
               onClick={() => setStatusFilter(key)}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
-                statusFilter === key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer transition-colors ${
+                statusFilter === key
+                  ? 'bg-[#0F766E] text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/80'
               }`}
             >
               {label}
@@ -183,55 +280,64 @@ export function OrdersView({
                         </div>
                       </td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                            isReady
-                              ? 'bg-white/80 text-green-900 border-green-700/35'
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold shadow-xs ${
+                              isReady
+                                ? 'bg-emerald-600 text-white'
+                                : order.orderStatus === 'partial'
+                                ? 'bg-sky-600 text-white'
+                                : 'bg-amber-500 text-white'
+                            }`}
+                          >
+                            {order.orderStatus === 'ready'
+                              ? 'Ready'
+                              : order.orderStatus === 'reported'
+                              ? 'Reported'
                               : order.orderStatus === 'partial'
-                              ? 'bg-white/80 text-orange-950 border-orange-700/40'
-                              : 'bg-white/80 text-orange-900 border-orange-600/35'
-                          }`}
-                        >
-                          {order.orderStatus === 'ready'
-                            ? 'Ready'
-                            : order.orderStatus === 'reported'
-                            ? 'Reported'
-                            : order.orderStatus === 'partial'
-                            ? 'In Progress'
-                            : 'Pending'}
-                        </span>
+                              ? 'In Progress'
+                              : 'Pending'}
+                          </span>
+                          {order.hasOutsource && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600 text-white shadow-xs">
+                              Outsource
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap font-mono text-xs tabular-nums">
-                        <div className="font-semibold text-[#0F172A]">{formatINR(order.totalAmount)}</div>
+                        <div className="font-semibold text-[#0F172A] mb-1">{formatINR(order.totalAmount)}</div>
                         {order.balanceDue > 0 ? (
                           <button
                             type="button"
                             onClick={() => onOpenOrder(order, 'bill')}
-                            className="font-sans text-[11px] font-semibold text-red-800 hover:text-red-950 underline underline-offset-2 cursor-pointer"
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full font-sans text-[11px] font-semibold bg-red-600 hover:bg-red-700 text-white shadow-xs cursor-pointer transition-colors"
                           >
-                            Due {formatINR(order.balanceDue)} · Update
+                            Due {formatINR(order.balanceDue)}
                           </button>
                         ) : (
-                          <div className="text-green-900 font-medium">Paid ({order.paymentMode.toUpperCase()})</div>
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-sans text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            Paid · {order.paymentMode.toUpperCase()}
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => onOpenOrder(order, 'results')}
-                            title="Enter results"
+                            title="Enter Results"
                             aria-label={`Enter results for ${order.patientName}`}
-                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 hover:text-blue-900 border border-blue-200/80 cursor-pointer transition-colors"
                           >
                             <FlaskConical className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenOrder(order, 'report')}
-                            title="A4 Report & PDF"
+                            title="View Report"
                             aria-label={`View report for ${order.patientName}`}
-                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-teal-100 text-teal-700 hover:bg-teal-200 hover:text-teal-900 border border-teal-200/80 cursor-pointer transition-colors"
                           >
                             <FileText className="w-4 h-4" />
                           </button>
@@ -240,16 +346,25 @@ export function OrdersView({
                             onClick={() => onOpenOrder(order, 'bill')}
                             title="Bill & Receipt"
                             aria-label={`View bill for ${order.patientName}`}
-                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 hover:text-emerald-900 border border-emerald-200/80 cursor-pointer transition-colors"
                           >
                             <Receipt className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(order, 'report')}
+                            title="Print / Preview Report"
+                            aria-label={`Print preview for ${order.patientName}`}
+                            className="p-1.5 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 hover:text-indigo-900 border border-indigo-200/80 cursor-pointer transition-colors"
+                          >
+                            <Printer className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenWhatsApp(order, 'both')}
                             title="Send Report & Bill PDF on WhatsApp"
                             aria-label={`Send WhatsApp to ${order.patientName}`}
-                            className="p-2 rounded-lg text-slate-800 hover:text-green-900 hover:bg-white/80 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 hover:text-green-900 border border-green-200/80 cursor-pointer transition-colors"
                           >
                             <MessageSquare className="w-4 h-4" />
                           </button>
@@ -261,7 +376,7 @@ export function OrdersView({
                                   await onDeleteOrder(order.id);
                                   setConfirmDeleteId(null);
                                 }}
-                                className="px-2 py-1 text-xs font-medium rounded-md bg-red-700 text-white hover:bg-red-800 cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold rounded-md bg-rose-600 text-white hover:bg-rose-700 cursor-pointer shadow-xs"
                               >
                                 Confirm
                               </button>
@@ -271,7 +386,7 @@ export function OrdersView({
                                 onClick={() => setConfirmDeleteId(order.id)}
                                 title="Delete order"
                                 aria-label={`Delete order for ${order.patientName}`}
-                                className="p-2 rounded-lg text-slate-700 hover:text-red-800 hover:bg-white/80 cursor-pointer"
+                                className="p-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 hover:text-rose-900 border border-rose-200/80 cursor-pointer transition-colors"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
