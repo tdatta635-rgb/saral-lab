@@ -9,7 +9,7 @@ interface AuthScreenProps {
 
 export function AuthScreen({ onSignIn, loading, error }: AuthScreenProps) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6">
       <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-xl overflow-hidden grid md:grid-cols-12">
         <div className="md:col-span-7 p-8 md:p-10 bg-slate-900 text-slate-50 flex flex-col justify-between">
           <div>
@@ -88,7 +88,7 @@ interface PendingAccessProps {
 
 export function PendingAccessScreen({ profile, onSignOut, onRefresh, checking }: PendingAccessProps) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center">
         <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-4">
           <Clock className="w-5 h-5" />

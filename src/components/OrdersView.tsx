@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search, Trash2, MessageSquare, FileText, Receipt, FlaskConical } from 'lucide-react';
 import type { OrderStatus, PatientOrder, UserRole } from '../types';
-import { formatDisplayDate, formatINR, type WhatsAppSendMode } from '../utils/labLogic';
+import { formatDisplayDate, formatINR, isOrderReportReady, type WhatsAppSendMode } from '../utils/labLogic';
 
 interface OrdersViewProps {
   orders: PatientOrder[];
@@ -104,146 +104,184 @@ export function OrdersView({
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+        {filtered.length > 0 && (
+          <div className="px-4 py-2.5 border-b border-[#E2E8F0] bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-slate-700">
+              Showing {filtered.length} patient{filtered.length === 1 ? '' : 's'}
+            </span>
+            <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-800">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-3.5 h-3.5 rounded-sm bg-[#DCFCE7] border border-[#16A34A]/60 border-l-[3px] border-l-[#16A34A]"
+                />
+                Report Entered / Ready
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-3.5 h-3.5 rounded-sm bg-[#FFEDD5] border border-[#EA580C]/60 border-l-[3px] border-l-[#EA580C]"
+                />
+                Pending / In Progress
+              </span>
+            </div>
+          </div>
+        )}
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-slate-600">
             No patient orders match your current filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 text-left">
-                  <th className="py-2.5 px-4 font-medium">Lab No / Date</th>
-                  <th className="py-2.5 px-4 font-medium">Patient</th>
-                  <th className="py-2.5 px-4 font-medium">Tests</th>
-                  <th className="py-2.5 px-4 font-medium">Report</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Billing</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                <tr className="border-b border-[#E2E8F0] bg-slate-50 text-xs text-slate-700 text-left">
+                  <th className="py-2.5 px-4 font-semibold">Lab No / Date</th>
+                  <th className="py-2.5 px-4 font-semibold">Patient</th>
+                  <th className="py-2.5 px-4 font-semibold">Tests</th>
+                  <th className="py-2.5 px-4 font-semibold">Report</th>
+                  <th className="py-2.5 px-4 font-semibold text-right">Billing</th>
+                  <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-mono text-xs font-medium text-slate-900">{order.labNo}</div>
-                      <div className="text-xs text-slate-500">{formatDisplayDate(order.visitDate)}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-medium text-slate-900">{order.patientName}</div>
-                      <div className="text-xs text-slate-500 tabular-nums">
-                        {order.age} {order.ageUnit} · {order.gender}
-                        {order.mobile ? ` · ${order.mobile}` : ''}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 max-w-xs">
-                      <div className="text-xs text-slate-700 truncate">
-                        {order.tests.map((t) => t.name).join(', ')}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {order.tests.length} test{order.tests.length === 1 ? '' : 's'}
-                        {order.hasOutsource ? ' · Includes Outsource' : ''}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-xs whitespace-nowrap">
-                      <span
-                        className={
-                          order.orderStatus === 'ready' || order.orderStatus === 'reported'
-                            ? 'text-green-700 font-medium'
-                            : order.orderStatus === 'partial'
-                            ? 'text-amber-700 font-medium'
-                            : 'text-slate-600'
-                        }
+              <tbody className="divide-y divide-slate-200/90">
+                {filtered.map((order) => {
+                  const isReady = isOrderReportReady(order.orderStatus);
+                  return (
+                    <tr
+                      key={order.id}
+                      data-report-state={isReady ? 'ready' : 'pending'}
+                      className={`transition-colors ${
+                        isReady
+                          ? 'bg-[#DCFCE7] hover:bg-[#BBF7D0]'
+                          : 'bg-[#FFEDD5] hover:bg-[#FED7AA]'
+                      }`}
+                    >
+                      <td
+                        className={`py-3 px-4 whitespace-nowrap border-l-4 ${
+                          isReady ? 'border-l-[#16A34A]' : 'border-l-[#EA580C]'
+                        }`}
                       >
-                        {order.orderStatus === 'ready'
-                          ? 'Ready'
-                          : order.orderStatus === 'reported'
-                          ? 'Reported'
-                          : order.orderStatus === 'partial'
-                          ? 'In Progress'
-                          : 'Pending'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap font-mono text-xs tabular-nums">
-                      <div className="font-medium text-slate-900">{formatINR(order.totalAmount)}</div>
-                      {order.balanceDue > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenOrder(order, 'bill')}
-                          className="font-sans text-[11px] font-medium text-red-700 hover:text-red-800 underline underline-offset-2 cursor-pointer"
+                        <div className="font-mono text-xs font-semibold text-[#0F172A]">{order.labNo}</div>
+                        <div className="text-xs text-slate-700">{formatDisplayDate(order.visitDate)}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-[#0F172A]">{order.patientName}</div>
+                        <div className="text-xs text-slate-700 tabular-nums">
+                          {order.age} {order.ageUnit} · {order.gender}
+                          {order.mobile ? ` · ${order.mobile}` : ''}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="text-xs font-medium text-slate-900 truncate">
+                          {order.tests.map((t) => t.name).join(', ')}
+                        </div>
+                        <div className="text-xs text-slate-700">
+                          {order.tests.length} test{order.tests.length === 1 ? '' : 's'}
+                          {order.hasOutsource ? ' · Includes Outsource' : ''}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-xs whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                            isReady
+                              ? 'bg-white/80 text-green-900 border-green-700/35'
+                              : order.orderStatus === 'partial'
+                              ? 'bg-white/80 text-orange-950 border-orange-700/40'
+                              : 'bg-white/80 text-orange-900 border-orange-600/35'
+                          }`}
                         >
-                          Due {formatINR(order.balanceDue)} · Update
-                        </button>
-                      ) : (
-                        <div className="text-green-700">Paid ({order.paymentMode.toUpperCase()})</div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onOpenOrder(order, 'results')}
-                          title="Enter results"
-                          aria-label={`Enter results for ${order.patientName}`}
-                          className="p-2 rounded-lg text-slate-600 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
-                        >
-                          <FlaskConical className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onOpenOrder(order, 'report')}
-                          title="A4 Report & PDF"
-                          aria-label={`View report for ${order.patientName}`}
-                          className="p-2 rounded-lg text-slate-600 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
-                        >
-                          <FileText className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onOpenOrder(order, 'bill')}
-                          title="Bill & Receipt"
-                          aria-label={`View bill for ${order.patientName}`}
-                          className="p-2 rounded-lg text-slate-600 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
-                        >
-                          <Receipt className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onOpenWhatsApp(order, 'both')}
-                          title="Send Report & Bill PDF on WhatsApp"
-                          aria-label={`Send WhatsApp to ${order.patientName}`}
-                          className="p-2 rounded-lg text-slate-600 hover:text-green-700 hover:bg-green-50 cursor-pointer"
-                        >
-                          <MessageSquare className="w-4 h-4" />
-                        </button>
-                        {role === 'admin' && (
-                          confirmDeleteId === order.id ? (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await onDeleteOrder(order.id);
-                                setConfirmDeleteId(null);
-                              }}
-                              className="px-2 py-1 text-xs font-medium rounded-md bg-red-700 text-white hover:bg-red-800 cursor-pointer"
-                            >
-                              Confirm
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(order.id)}
-                              title="Delete order"
-                              aria-label={`Delete order for ${order.patientName}`}
-                              className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )
+                          {order.orderStatus === 'ready'
+                            ? 'Ready'
+                            : order.orderStatus === 'reported'
+                            ? 'Reported'
+                            : order.orderStatus === 'partial'
+                            ? 'In Progress'
+                            : 'Pending'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap font-mono text-xs tabular-nums">
+                        <div className="font-semibold text-[#0F172A]">{formatINR(order.totalAmount)}</div>
+                        {order.balanceDue > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(order, 'bill')}
+                            className="font-sans text-[11px] font-semibold text-red-800 hover:text-red-950 underline underline-offset-2 cursor-pointer"
+                          >
+                            Due {formatINR(order.balanceDue)} · Update
+                          </button>
+                        ) : (
+                          <div className="text-green-900 font-medium">Paid ({order.paymentMode.toUpperCase()})</div>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(order, 'results')}
+                            title="Enter results"
+                            aria-label={`Enter results for ${order.patientName}`}
+                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                          >
+                            <FlaskConical className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(order, 'report')}
+                            title="A4 Report & PDF"
+                            aria-label={`View report for ${order.patientName}`}
+                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(order, 'bill')}
+                            title="Bill & Receipt"
+                            aria-label={`View bill for ${order.patientName}`}
+                            className="p-2 rounded-lg text-slate-800 hover:text-[#0F766E] hover:bg-white/80 cursor-pointer"
+                          >
+                            <Receipt className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenWhatsApp(order, 'both')}
+                            title="Send Report & Bill PDF on WhatsApp"
+                            aria-label={`Send WhatsApp to ${order.patientName}`}
+                            className="p-2 rounded-lg text-slate-800 hover:text-green-900 hover:bg-white/80 cursor-pointer"
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                          </button>
+                          {role === 'admin' && (
+                            confirmDeleteId === order.id ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await onDeleteOrder(order.id);
+                                  setConfirmDeleteId(null);
+                                }}
+                                className="px-2 py-1 text-xs font-medium rounded-md bg-red-700 text-white hover:bg-red-800 cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(order.id)}
+                                title="Delete order"
+                                aria-label={`Delete order for ${order.patientName}`}
+                                className="p-2 rounded-lg text-slate-700 hover:text-red-800 hover:bg-white/80 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

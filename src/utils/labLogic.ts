@@ -344,6 +344,10 @@ export function deriveOrderStatus(tests: OrderedTest[]): OrderStatus {
   return anyValue ? 'partial' : 'pending';
 }
 
+export function isOrderReportReady(orderStatus: OrderStatus): boolean {
+  return orderStatus === 'ready' || orderStatus === 'reported';
+}
+
 export type WhatsAppSendMode = 'report' | 'bill' | 'both' | 'due';
 
 export function normalizePhoneForWhatsApp(mobile: string): string {

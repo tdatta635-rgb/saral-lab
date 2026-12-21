@@ -5,6 +5,7 @@ import {
   evaluateResultFlag,
   getDisplayResultFlag,
   deriveOrderStatus,
+  isOrderReportReady,
   normalizePhoneForWhatsApp,
   isValidWhatsAppPhone,
   buildWhatsAppMessage,
@@ -191,6 +192,10 @@ test('deriveOrderStatus tracks pending, partial, and ready', () => {
   assert.equal(deriveOrderStatus([mkTest(false, '')]), 'pending');
   assert.equal(deriveOrderStatus([mkTest(false, '14.2')]), 'partial');
   assert.equal(deriveOrderStatus([mkTest(true, '14.2')]), 'ready');
+  assert.equal(isOrderReportReady('ready'), true);
+  assert.equal(isOrderReportReady('reported'), true);
+  assert.equal(isOrderReportReady('pending'), false);
+  assert.equal(isOrderReportReady('partial'), false);
 });
 
 test('WhatsApp normalization and URL formatting', () => {

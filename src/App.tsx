@@ -763,7 +763,7 @@ function SaralLabApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6">
         <div className="text-sm text-slate-600">Loading Saral Lab...</div>
       </div>
     );
@@ -797,7 +797,7 @@ function SaralLabApp() {
   const selectedOrder = selectedOrderId ? orders.find((o) => o.id === selectedOrderId) || null : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#F1F5F9] flex">
       {/* Backdrop overlay for closing sidebar on outside click */}
       <div
         aria-hidden="true"
@@ -893,7 +893,7 @@ function SaralLabApp() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 w-full">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 no-print">
+        <header className="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
