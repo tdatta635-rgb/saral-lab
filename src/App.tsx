@@ -105,7 +105,16 @@ function SaralLabApp() {
   const [checkingProfile, setCheckingProfile] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
 
   const [settings, setSettings] = useState<LabSettings>(FALLBACK_SETTINGS);
   const settingsDocExistsRef = useRef(false);
@@ -789,23 +798,49 @@ function SaralLabApp() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-60 bg-white border-r border-slate-200 sticky top-0 h-screen no-print">
-        <div className="h-16 px-5 border-b border-slate-200 flex items-center gap-2.5">
-          {settings.labLogoDataUrl ? (
-            <img
-              src={settings.labLogoDataUrl}
-              alt={`${settings.labName || 'Lab'} logo`}
-              className="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-              <FlaskConical className="w-4 h-4" />
-            </div>
-          )}
-          <span className="font-display font-bold text-base tracking-tight text-slate-900 truncate">
-            {settings.labName || 'Saral Lab'}
-          </span>
+      {/* Backdrop overlay for closing sidebar on outside click */}
+      <div
+        aria-hidden="true"
+        onClick={() => setSidebarOpen(false)}
+        className={`fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-200 no-print ${
+          sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Collapsible Sidebar Drawer (Desktop & Mobile) */}
+      <aside
+        id="main-sidebar"
+        aria-hidden={!sidebarOpen}
+        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[82vw] bg-white border-r border-slate-200 shadow-xl flex flex-col transform transition-transform duration-200 ease-out no-print ${
+          sidebarOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'
+        }`}
+      >
+        <div className="h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {settings.labLogoDataUrl ? (
+              <img
+                src={settings.labLogoDataUrl}
+                alt={`${settings.labName || 'Lab'} logo`}
+                className="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
+                <FlaskConical className="w-4 h-4" />
+              </div>
+            )}
+            <span className="font-display font-bold text-base tracking-tight text-slate-900 truncate">
+              {settings.labName || 'Saral Lab'}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            tabIndex={sidebarOpen ? 0 : -1}
+            onClick={() => setSidebarOpen(false)}
+            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -816,8 +851,12 @@ function SaralLabApp() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap ${
+                tabIndex={sidebarOpen ? 0 : -1}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-teal-50 text-teal-800'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -833,13 +872,17 @@ function SaralLabApp() {
         <div className="p-3 border-t border-slate-200 space-y-2">
           <div className="px-3 py-2">
             <div className="text-xs font-semibold text-slate-900 truncate">{profile.displayName}</div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-slate-500 truncate">
               {profile.role === 'admin' ? 'Admin' : 'Technician'} · {profile.email}
             </div>
           </div>
           <button
             type="button"
-            onClick={handleSignOut}
+            tabIndex={sidebarOpen ? 0 : -1}
+            onClick={() => {
+              setSidebarOpen(false);
+              handleSignOut();
+            }}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -848,83 +891,17 @@ function SaralLabApp() {
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-slate-900/40 no-print" onClick={() => setMobileMenuOpen(false)}>
-          <aside
-            className="w-64 max-w-[80vw] h-full bg-white flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                {settings.labLogoDataUrl && (
-                  <img
-                    src={settings.labLogoDataUrl}
-                    alt={`${settings.labName || 'Lab'} logo`}
-                    className="w-7 h-7 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0"
-                  />
-                )}
-                <span className="font-display font-bold text-base text-slate-900 truncate">
-                  {settings.labName || 'Saral Lab'}
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <nav className="flex-1 p-3 space-y-1">
-              {visibleNav.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-3 text-sm font-medium rounded-lg ${
-                      active ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="p-3 border-t border-slate-200">
-              <div className="px-3 pb-2 text-xs text-slate-600">
-                {profile.displayName} · {profile.role === 'admin' ? 'Admin' : 'Technician'}
-              </div>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-lg"
-              >
-                <LogOut className="w-4 h-4" />
-                Sign Out
-              </button>
-            </div>
-          </aside>
-        </div>
-      )}
-
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 w-full">
         <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              aria-label="Open navigation menu"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={sidebarOpen}
+              aria-controls="main-sidebar"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -943,7 +920,7 @@ function SaralLabApp() {
           </button>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 w-full">
           {toast && (
             <div
               role="status"
