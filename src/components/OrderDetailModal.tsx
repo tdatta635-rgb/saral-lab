@@ -11,6 +11,7 @@ import {
   Pencil,
   RefreshCw,
   Send,
+  AlertCircle,
 } from 'lucide-react';
 import type {
   LabSettings,
@@ -31,9 +32,13 @@ import {
   findMatchingCatalogTest,
   formatDisplayDate,
   formatINR,
+  getPrintableReportCategories,
+  getPrintableReportTests,
   hasCatalogParameterDiff,
   isBloodGroupOrRhParam,
+  isOutsourcedTest,
   isServiceChargeTest,
+  ONLY_OUTSOURCED_REPORT_MESSAGE,
   resolveBillFormat,
   resolveReferenceRange,
   resolveReportFormat,
@@ -105,7 +110,6 @@ export function OrderDetailModal({
       };
     }),
   );
-  const [includeOutsourced, setIncludeOutsourced] = useState(true);
   const [showHeader, setShowHeader] = useState<boolean>(Boolean(settings.includePdfHeader));
   const [editingParamsMap, setEditingParamsMap] = useState<Record<number, boolean>>(() => {
     const initial: Record<number, boolean> = {};
@@ -522,14 +526,11 @@ export function OrderDetailModal({
       ? 'border border-slate-400 p-3'
       : '';
 
-  const visibleReportTests = currentOrderView.tests.filter(
-    (t) => !isServiceChargeTest(t) && (includeOutsourced || t.executionMode !== 'outsource'),
-  );
-
-  const reportCategories: string[] = [];
-  for (const t of visibleReportTests) {
-    if (!reportCategories.includes(t.category)) reportCategories.push(t.category);
-  }
+  const visibleReportTests = getPrintableReportTests(currentOrderView.tests);
+  const reportCategories = getPrintableReportCategories(currentOrderView.tests);
+  const onlyOutsourcedInOrder =
+    visibleReportTests.length === 0 && currentOrderView.tests.some((t) => isOutsourcedTest(t));
+  const hasAnyOutsourcedInOrder = currentOrderView.tests.some((t) => isOutsourcedTest(t));
 
   return (
     <div
@@ -1053,21 +1054,17 @@ export function OrderDetailModal({
                   <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
                     <input
                       type="checkbox"
-                      checked={includeOutsourced}
-                      onChange={(e) => setIncludeOutsourced(e.target.checked)}
-                      className="accent-teal-700 w-4 h-4"
-                    />
-                    Include outsourced tests
-                  </label>
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
                       checked={showHeader}
                       onChange={(e) => setShowHeader(e.target.checked)}
                       className="accent-teal-700 w-4 h-4"
                     />
                     Show Lab Header on PDF / Print
                   </label>
+                  {hasAnyOutsourcedInOrder && !onlyOutsourcedInOrder && (
+                    <span className="text-[11px] font-medium text-purple-800 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-md">
+                      Outsourced tests are excluded from report (visible on Bill)
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -1085,23 +1082,35 @@ export function OrderDetailModal({
                   </button>
                   <button
                     type="button"
+                    disabled={onlyOutsourcedInOrder}
+                    title={onlyOutsourcedInOrder ? ONLY_OUTSOURCED_REPORT_MESSAGE : 'Send report on WhatsApp'}
                     onClick={() =>
                       onOpenWhatsApp(currentOrderView, 'report', {
-                        includeOutsourced,
+                        includeOutsourced: false,
                         includeHeader: showHeader,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border ${
+                      onlyOutsourcedInOrder
+                        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+                    }`}
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     WhatsApp Report
                   </button>
                   <button
                     type="button"
+                    disabled={onlyOutsourcedInOrder}
+                    title={onlyOutsourcedInOrder ? ONLY_OUTSOURCED_REPORT_MESSAGE : 'Download Pathology Report PDF'}
                     onClick={() =>
-                      downloadLabReportPdf(currentOrderView, settings, includeOutsourced, showHeader)
+                      downloadLabReportPdf(currentOrderView, settings, false, showHeader)
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border ${
+                      onlyOutsourcedInOrder
+                        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer'
+                    }`}
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download PDF
@@ -1124,14 +1133,30 @@ export function OrderDetailModal({
                   )}
                   <button
                     type="button"
+                    disabled={onlyOutsourcedInOrder}
+                    title={onlyOutsourcedInOrder ? ONLY_OUTSOURCED_REPORT_MESSAGE : 'Print A4 Pathology Report'}
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg ${
+                      onlyOutsourcedInOrder
+                        ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                        : 'bg-teal-700 text-white hover:bg-teal-800 cursor-pointer'
+                    }`}
                   >
                     <Printer className="w-3.5 h-3.5" />
                     Print A4
                   </button>
                 </div>
               </div>
+
+              {onlyOutsourcedInOrder && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl p-3.5 text-xs font-medium no-print"
+                >
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>{ONLY_OUTSOURCED_REPORT_MESSAGE}</span>
+                </div>
+              )}
 
               {showReportMetaEditor && (
                 <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 no-print">
@@ -1269,8 +1294,10 @@ export function OrderDetailModal({
                 {/* Results */}
                 <div className={`flex-1 space-y-5 ${reportTextClass}`}>
                   {visibleReportTests.length === 0 ? (
-                    <p className="text-sm text-slate-500 text-center py-8">
-                      No tests selected to show on this report.
+                    <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg text-center py-8 px-4">
+                      {onlyOutsourcedInOrder
+                        ? ONLY_OUTSOURCED_REPORT_MESSAGE
+                        : 'No in-house or rapid kit tests to display on this report.'}
                     </p>
                   ) : (
                     reportCategories.map((cat) => (

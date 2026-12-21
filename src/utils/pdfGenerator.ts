@@ -6,7 +6,9 @@ import {
   formatDisplayDate,
   formatINR,
   getDisplayResultFlag,
-  isServiceChargeTest,
+  getPrintableReportCategories,
+  getPrintableReportTests,
+  ONLY_OUTSOURCED_REPORT_MESSAGE,
   resolveBillFormat,
   resolveReferenceRange,
   resolveReportFormat,
@@ -189,7 +191,7 @@ function drawFooter(
 function buildLabReportPdfDoc(
   order: PatientOrder,
   settings: LabSettings,
-  includeOutsourced: boolean,
+  _includeOutsourced: boolean = false,
   includeHeader: boolean = Boolean(settings.includePdfHeader),
 ): { doc: jsPDF; filename: string } {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -259,20 +261,15 @@ function buildLabReportPdfDoc(
     y += boxH + 6;
   }
 
-  const visibleTests = order.tests.filter(
-    (t) => !isServiceChargeTest(t) && (includeOutsourced || t.executionMode !== 'outsource'),
-  );
+  const visibleTests = getPrintableReportTests(order.tests);
 
   if (visibleTests.length === 0) {
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
-    doc.text('No in-house or rapid kit tests included in this report.', 14, y + 8);
+    doc.text(ONLY_OUTSOURCED_REPORT_MESSAGE, 14, y + 8);
   } else {
-    // Group by category preserving order
-    const categories: string[] = [];
-    for (const t of visibleTests) {
-      if (!categories.includes(t.category)) categories.push(t.category);
-    }
+    // Group by category preserving order; empty categories (including SPECIAL / OUTSOURCE) are omitted
+    const categories = getPrintableReportCategories(order.tests);
 
     for (const cat of categories) {
       const catTests = visibleTests.filter((t) => t.category === cat);

@@ -17,8 +17,11 @@ import type { LabSettings, PatientOrder } from '../types';
 import {
   buildWhatsAppMessage,
   buildWhatsAppUrl,
+  getPrintableReportTests,
+  isOutsourcedTest,
   isValidWhatsAppPhone,
   normalizePhoneForWhatsApp,
+  ONLY_OUTSOURCED_REPORT_MESSAGE,
   type WhatsAppSendMode,
 } from '../utils/labLogic';
 import {
@@ -56,11 +59,21 @@ export function WhatsAppModal({
   order,
   settings,
   initialMode = 'both',
-  includeOutsourced = true,
+  includeOutsourced: _includeOutsourced = false,
   includeHeader: initialIncludeHeader,
   onClose,
 }: WhatsAppModalProps) {
-  const [mode, setMode] = useState<WhatsAppSendMode>(initialMode);
+  const hasPrintableReport = useMemo(
+    () => getPrintableReportTests(order.tests).length > 0,
+    [order.tests],
+  );
+  const onlyOutsourcedOrder = useMemo(
+    () => !hasPrintableReport && order.tests.some((t) => isOutsourcedTest(t)),
+    [hasPrintableReport, order.tests],
+  );
+  const [mode, setMode] = useState<WhatsAppSendMode>(
+    !hasPrintableReport && initialMode === 'report' ? 'bill' : initialMode,
+  );
   const [includeResults, setIncludeResults] = useState(false);
   const [includeHeader, setIncludeHeader] = useState<boolean>(
     initialIncludeHeader !== undefined ? initialIncludeHeader : Boolean(settings.includePdfHeader),
@@ -100,7 +113,14 @@ export function WhatsAppModal({
   const waUrl = useMemo(() => buildWhatsAppUrl(phone, message), [phone, message]);
 
   const activeDocKind =
-    mode === 'both' ? 'Report + Bill' : mode === 'report' ? 'Report' : 'Bill';
+    mode === 'both'
+      ? hasPrintableReport
+        ? 'Report + Bill'
+        : 'Bill'
+      : mode === 'report'
+      ? 'Report'
+      : 'Bill';
+  const reportPdfBlocked = mode === 'report' && !hasPrintableReport;
 
   const handleCopy = async () => {
     try {
@@ -113,13 +133,14 @@ export function WhatsAppModal({
   };
 
   const handleDownloadPdf = () => {
+    if (reportPdfBlocked) return;
     setShareError('');
     if (downloadTimerRef.current !== null) {
       window.clearTimeout(downloadTimerRef.current);
       downloadTimerRef.current = null;
     }
-    if (mode === 'both') {
-      const reportFile = downloadLabReportPdf(order, settings, includeOutsourced, includeHeader);
+    if (mode === 'both' && hasPrintableReport) {
+      const reportFile = downloadLabReportPdf(order, settings, false, includeHeader);
       // Stagger the second download slightly so browsers do not suppress it.
       downloadTimerRef.current = window.setTimeout(() => {
         downloadTimerRef.current = null;
@@ -136,24 +157,28 @@ export function WhatsAppModal({
 
     const filename =
       mode === 'report'
-        ? downloadLabReportPdf(order, settings, includeOutsourced, includeHeader)
+        ? downloadLabReportPdf(order, settings, false, includeHeader)
         : downloadBillPdf(order, settings, includeHeader);
     setDownloadedLabel(`${activeDocKind} PDF Ready`);
     setShareStatus(`${activeDocKind} PDF downloaded (${filename}). Now click Open WhatsApp and attach it.`);
   };
 
   const handleSharePdf = async () => {
+    if (reportPdfBlocked) return;
     setShareError('');
     setShareStatus('');
     try {
+      const includeReportInShare = (mode === 'both' || mode === 'report') && hasPrintableReport;
       const files: File[] =
         mode === 'both'
-          ? [
-              createLabReportPdfFile(order, settings, includeOutsourced, includeHeader),
-              createBillPdfFile(order, settings, includeHeader),
-            ]
+          ? includeReportInShare
+            ? [
+                createLabReportPdfFile(order, settings, false, includeHeader),
+                createBillPdfFile(order, settings, includeHeader),
+              ]
+            : [createBillPdfFile(order, settings, includeHeader)]
           : mode === 'report'
-          ? [createLabReportPdfFile(order, settings, includeOutsourced, includeHeader)]
+          ? [createLabReportPdfFile(order, settings, false, includeHeader)]
           : [createBillPdfFile(order, settings, includeHeader)];
 
       if (typeof navigator.canShare === 'function' && !navigator.canShare({ files })) {
@@ -168,7 +193,7 @@ export function WhatsAppModal({
         text: message,
         files,
       });
-      setShareStatus(`${activeDocKind} PDF${mode === 'both' ? 's' : ''} shared successfully.`);
+      setShareStatus(`${activeDocKind} PDF${files.length > 1 ? 's' : ''} shared successfully.`);
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         return;
@@ -233,10 +258,14 @@ export function WhatsAppModal({
             <button
               type="button"
               onClick={() => switchMode('report')}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md cursor-pointer transition ${
-                mode === 'report'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              disabled={!hasPrintableReport}
+              title={!hasPrintableReport ? ONLY_OUTSOURCED_REPORT_MESSAGE : 'Send Pathology Report PDF'}
+              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md transition ${
+                !hasPrintableReport
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : mode === 'report'
+                  ? 'bg-white text-teal-800 shadow-xs cursor-pointer'
+                  : 'text-slate-600 hover:text-slate-900 cursor-pointer'
               }`}
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -271,6 +300,15 @@ export function WhatsAppModal({
               Due
             </button>
           </div>
+
+          {onlyOutsourcedOrder && (mode === 'both' || mode === 'report') && (
+            <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                {ONLY_OUTSOURCED_REPORT_MESSAGE}. Only the Bill PDF will be included here.
+              </span>
+            </div>
+          )}
 
           {/* Patient Number */}
           <div>
@@ -385,16 +423,21 @@ export function WhatsAppModal({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={reportPdfBlocked}
               onClick={handleDownloadPdf}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
-                downloadedLabel
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border whitespace-nowrap ${
+                reportPdfBlocked
+                  ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : downloadedLabel
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 cursor-pointer'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
               }`}
             >
               {downloadedLabel ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
               {downloadedLabel ||
-                (mode === 'both' ? '1. Download Both PDFs' : `1. Download ${activeDocKind} PDF`)}
+                (mode === 'both' && hasPrintableReport
+                  ? '1. Download Both PDFs'
+                  : `1. Download ${activeDocKind} PDF`)}
             </button>
             <button
               type="button"
@@ -410,11 +453,16 @@ export function WhatsAppModal({
             {canShareFiles && (
               <button
                 type="button"
+                disabled={reportPdfBlocked}
                 onClick={() => void handleSharePdf()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-teal-700 text-teal-800 bg-white hover:bg-teal-50 cursor-pointer whitespace-nowrap"
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border whitespace-nowrap ${
+                  reportPdfBlocked
+                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : 'border-teal-700 text-teal-800 bg-white hover:bg-teal-50 cursor-pointer'
+                }`}
               >
                 <Share2 className="w-3.5 h-3.5" />
-                {mode === 'both' ? 'Share Both PDFs' : 'Share PDF'}
+                {mode === 'both' && hasPrintableReport ? 'Share Both PDFs' : 'Share PDF'}
               </button>
             )}
             <a

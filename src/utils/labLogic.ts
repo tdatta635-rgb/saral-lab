@@ -294,9 +294,30 @@ export function evaluateResultFlag(
 
 export const HOME_COLLECTION_TEST_ID = 'charge_home_collection';
 export const HOME_COLLECTION_CODE = 'HOME';
+export const ONLY_OUTSOURCED_REPORT_MESSAGE =
+  'Only outsourced tests in this order – provide external lab report directly';
 
 export function isServiceChargeTest(test: Pick<OrderedTest, 'testId' | 'code'>): boolean {
   return test.testId === HOME_COLLECTION_TEST_ID || test.code === HOME_COLLECTION_CODE;
+}
+
+export function isOutsourcedTest(test: Pick<OrderedTest, 'executionMode' | 'category'>): boolean {
+  if (test.executionMode === 'outsource') return true;
+  const cat = String(test.category || '').trim().toLowerCase();
+  return cat.includes('outsource');
+}
+
+export function getPrintableReportTests(tests: OrderedTest[]): OrderedTest[] {
+  return tests.filter((t) => !isServiceChargeTest(t) && !isOutsourcedTest(t));
+}
+
+export function getPrintableReportCategories(tests: OrderedTest[]): string[] {
+  const printable = getPrintableReportTests(tests);
+  const categories: string[] = [];
+  for (const t of printable) {
+    if (!categories.includes(t.category)) categories.push(t.category);
+  }
+  return categories;
 }
 
 export function buildHomeCollectionItem(fee: number): OrderedTest {

@@ -32,6 +32,9 @@ import {
   applyDuePayment,
   buildHomeCollectionItem,
   isServiceChargeTest,
+  isOutsourcedTest,
+  getPrintableReportTests,
+  getPrintableReportCategories,
   HOME_COLLECTION_TEST_ID,
 } from './labLogic';
 import type { LabTest, OrderedTest, PatientOrder } from '../types';
@@ -819,5 +822,98 @@ test('buildHomeCollectionItem integrates with billing while staying out of medic
     mode: 'bill',
   });
   assert.match(billMsg, /Home Collection Fee:/);
+});
+
+test('outsourced tests and empty outsource categories are excluded from printable Pathology Reports but kept in billing', () => {
+  const mk = (overrides: Partial<OrderedTest>): OrderedTest => ({
+    testId: 't1',
+    name: 'CBC',
+    code: 'CBC',
+    category: 'Hematology',
+    sampleType: 'Whole Blood',
+    executionMode: 'in_house',
+    rate: 300,
+    method: '',
+    kitName: '',
+    kitLotNo: '',
+    kitExpiry: '',
+    outsourceLabId: '',
+    outsourceLabName: '',
+    outsourceStatus: 'pending',
+    outsourceRefNo: '',
+    outsourceCost: 0,
+    remarks: '',
+    verified: true,
+    parameters: [],
+    ...overrides,
+  });
+
+  const cbc = mk({ testId: 'cbc', name: 'CBC', category: 'Hematology', executionMode: 'in_house', rate: 300 });
+  const rapid = mk({ testId: 'hiv', name: 'HIV Rapid', category: 'Serology', executionMode: 'rapid_kit', rate: 250 });
+  const outByMode = mk({
+    testId: 'vitd',
+    name: 'Vitamin D',
+    category: 'Biochemistry',
+    executionMode: 'outsource',
+    outsourceLabName: 'Metro Lab',
+    rate: 1200,
+  });
+  const outByCategory = mk({
+    testId: 'special1',
+    name: 'ANA Profile',
+    category: 'SPECIAL / OUTSOURCE',
+    executionMode: 'in_house',
+    rate: 1800,
+  });
+  const hc = buildHomeCollectionItem(100);
+
+  assert.equal(isOutsourcedTest(cbc), false);
+  assert.equal(isOutsourcedTest(rapid), false);
+  assert.equal(isOutsourcedTest(outByMode), true);
+  assert.equal(isOutsourcedTest(outByCategory), true);
+
+  const mixed = [cbc, outByMode, outByCategory, rapid, hc];
+  assert.deepEqual(
+    getPrintableReportTests(mixed).map((t) => t.testId),
+    ['cbc', 'hiv'],
+  );
+  assert.deepEqual(getPrintableReportCategories(mixed), ['Hematology', 'Serology']);
+
+  // Outsourced-only edge case returns empty report tests and categories
+  assert.deepEqual(getPrintableReportTests([outByMode, outByCategory]), []);
+  assert.deepEqual(getPrintableReportCategories([outByMode, outByCategory]), []);
+
+  // Billing summary keeps outsourced tests intact
+  const order: PatientOrder = {
+    id: 'o2',
+    labNo: 'SL-20261221-002',
+    patientName: 'Sita Devi',
+    age: 40,
+    ageUnit: 'Years',
+    gender: 'Female',
+    mobile: '9876543210',
+    sampleType: 'Whole Blood',
+    referredBy: 'Self',
+    visitDate: '2026-12-21',
+    orderStatus: 'ready',
+    tests: mixed,
+    subtotal: 3650,
+    discountType: 'flat',
+    discountValue: 0,
+    discountAmount: 0,
+    totalAmount: 3650,
+    paidAmount: 3650,
+    balanceDue: 0,
+    paymentMode: 'upi',
+    paymentStatus: 'paid',
+    hasOutsource: true,
+    notes: '',
+    createdBy: 'u1',
+    createdByName: 'Admin',
+  };
+  const summary = summarizeCollection([order]);
+  assert.equal(summary.outsourceTestCount, 1);
+  assert.equal(summary.outsourceBilledValue, 1200);
+  assert.equal(summary.netBilled, 3650);
 });
 
