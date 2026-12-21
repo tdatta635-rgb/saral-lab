@@ -173,8 +173,39 @@ export function resolveReferenceRange(
   return param.refRange.trim();
 }
 
+export function isBloodGroupOrRhParam(name: string | undefined): boolean {
+  if (!name) return false;
+  const normalized = name.trim().toLowerCase();
+  return (
+    /\bblood\s*(?:group|grp|type|typing)\b/.test(normalized) ||
+    /\brh\b/.test(normalized) ||
+    /\brhesus\b/.test(normalized) ||
+    /\babo\b/.test(normalized)
+  );
+}
+
+export function getDisplayResultFlag(
+  param: Pick<OrderParameterResult, 'name' | 'value' | 'flag'>,
+): ResultFlag {
+  const lower = (param.value || '').trim().toLowerCase();
+  if (
+    isBloodGroupOrRhParam(param.name) &&
+    (lower === 'positive' ||
+      lower === 'negative' ||
+      lower === 'pos' ||
+      lower === 'neg' ||
+      lower === '+' ||
+      lower === '-')
+  ) {
+    return 'none';
+  }
+  return param.flag;
+}
+
 export function evaluateResultFlag(
-  param: Pick<OrderParameterResult, 'paramType' | 'refRange' | 'refMale' | 'refFemale' | 'abnormalOptions'>,
+  param: Pick<OrderParameterResult, 'paramType' | 'refRange' | 'refMale' | 'refFemale' | 'abnormalOptions'> & {
+    name?: string;
+  },
   value: string,
   gender: Gender,
 ): ResultFlag {
@@ -183,6 +214,17 @@ export function evaluateResultFlag(
 
   if (param.paramType === 'select' || param.paramType === 'text') {
     const lower = trimmed.toLowerCase();
+    if (
+      isBloodGroupOrRhParam(param.name) &&
+      (lower === 'positive' ||
+        lower === 'negative' ||
+        lower === 'pos' ||
+        lower === 'neg' ||
+        lower === '+' ||
+        lower === '-')
+    ) {
+      return 'none';
+    }
     const explicitAbnormal = param.abnormalOptions.some((opt) => opt.trim().toLowerCase() === lower);
     if (explicitAbnormal) return 'abnormal';
     if (
@@ -362,7 +404,10 @@ export function buildWhatsAppMessage(params: {
         if (filled.length > 0) {
           const paramSummary = filled
             .slice(0, 6)
-            .map((p) => `${p.name}: ${p.value}${p.unit ? ` ${p.unit}` : ''}${p.flag === 'high' ? ' (H)' : p.flag === 'low' ? ' (L)' : p.flag === 'abnormal' ? ' (*)' : ''}`)
+            .map((p) => {
+              const flag = getDisplayResultFlag(p);
+              return `${p.name}: ${p.value}${p.unit ? ` ${p.unit}` : ''}${flag === 'high' ? ' (H)' : flag === 'low' ? ' (L)' : flag === 'abnormal' ? ' (*)' : ''}`;
+            })
             .join(', ');
           lines.push(`• ${test.name}: ${paramSummary}`);
         }
@@ -438,7 +483,10 @@ export function buildWhatsAppMessage(params: {
       if (filled.length > 0) {
         const paramSummary = filled
           .slice(0, 6)
-          .map((p) => `${p.name}: ${p.value}${p.unit ? ` ${p.unit}` : ''}${p.flag === 'high' ? ' (H)' : p.flag === 'low' ? ' (L)' : p.flag === 'abnormal' ? ' (*)' : ''}`)
+          .map((p) => {
+            const flag = getDisplayResultFlag(p);
+            return `${p.name}: ${p.value}${p.unit ? ` ${p.unit}` : ''}${flag === 'high' ? ' (H)' : flag === 'low' ? ' (L)' : flag === 'abnormal' ? ' (*)' : ''}`;
+          })
           .join(', ');
         lines.push(`• ${test.name}: ${paramSummary}`);
       }

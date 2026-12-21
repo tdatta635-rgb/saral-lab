@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateBill,
   evaluateResultFlag,
+  getDisplayResultFlag,
   deriveOrderStatus,
   normalizePhoneForWhatsApp,
   isValidWhatsAppPhone,
@@ -101,6 +102,53 @@ test('evaluateResultFlag flags rapid kit reactive/positive results', () => {
   assert.equal(evaluateResultFlag(hiv, 'Non-Reactive', 'Male'), 'normal');
   assert.equal(evaluateResultFlag(hiv, 'Reactive', 'Male'), 'abnormal');
   assert.equal(evaluateResultFlag(hiv, 'Positive', 'Female'), 'abnormal');
+
+  const bloodGroup = {
+    name: 'Blood Group',
+    paramType: 'select' as const,
+    refRange: '',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: ['Positive'],
+  };
+  assert.equal(evaluateResultFlag(bloodGroup, 'Positive', 'Male'), 'none');
+  assert.equal(evaluateResultFlag(bloodGroup, 'Negative', 'Female'), 'none');
+
+  const rhFactor = {
+    name: 'Rh factor',
+    paramType: 'select' as const,
+    refRange: '',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: ['Positive'],
+  };
+  assert.equal(evaluateResultFlag(rhFactor, 'Positive', 'Male'), 'none');
+  assert.equal(evaluateResultFlag(rhFactor, 'Negative', 'Female'), 'none');
+
+  const aboRh = {
+    name: 'ABO & Rh (D) Typing',
+    paramType: 'text' as const,
+    refRange: '',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: [],
+  };
+  assert.equal(evaluateResultFlag(aboRh, 'Positive', 'Male'), 'none');
+  assert.equal(evaluateResultFlag(aboRh, 'Negative', 'Female'), 'none');
+
+  const rf = {
+    name: 'Rheumatoid Factor',
+    paramType: 'select' as const,
+    refRange: 'Negative',
+    refMale: '',
+    refFemale: '',
+    abnormalOptions: ['Positive'],
+  };
+  assert.equal(evaluateResultFlag(rf, 'Positive', 'Female'), 'abnormal');
+
+  assert.equal(getDisplayResultFlag({ name: 'Blood Group', value: 'Positive', flag: 'abnormal' }), 'none');
+  assert.equal(getDisplayResultFlag({ name: 'Rh factor', value: 'Negative', flag: 'normal' }), 'none');
+  assert.equal(getDisplayResultFlag({ name: 'Rheumatoid Factor', value: 'Positive', flag: 'abnormal' }), 'abnormal');
 });
 
 test('deriveOrderStatus tracks pending, partial, and ready', () => {

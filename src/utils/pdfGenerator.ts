@@ -5,6 +5,7 @@ import {
   buildReportHeaderFields,
   formatDisplayDate,
   formatINR,
+  getDisplayResultFlag,
   isServiceChargeTest,
   resolveBillFormat,
   resolveReferenceRange,
@@ -328,9 +329,10 @@ function buildLabReportPdfDoc(
           ]);
         } else {
           for (const param of test.parameters) {
+            const displayFlag = getDisplayResultFlag(param);
             const flagSuffix =
-              param.flag === 'high' ? '  H' : param.flag === 'low' ? '  L' : param.flag === 'abnormal' ? '  *' : '';
-            const isAbnormal = param.flag === 'high' || param.flag === 'low' || param.flag === 'abnormal';
+              displayFlag === 'high' ? '  H' : displayFlag === 'low' ? '  L' : displayFlag === 'abnormal' ? '  *' : '';
+            const isAbnormal = displayFlag === 'high' || displayFlag === 'low' || displayFlag === 'abnormal';
             bodyRows.push([
               param.name,
               {

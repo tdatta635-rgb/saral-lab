@@ -32,6 +32,7 @@ import {
   formatDisplayDate,
   formatINR,
   hasCatalogParameterDiff,
+  isBloodGroupOrRhParam,
   isServiceChargeTest,
   resolveBillFormat,
   resolveReferenceRange,
@@ -94,7 +95,14 @@ export function OrderDetailModal({
       if (match) {
         return syncOrderTestWithCatalog(cloned, match, order.gender, 'hydrate');
       }
-      return cloned;
+      return {
+        ...cloned,
+        parameters: cloned.parameters.map((p) =>
+          isBloodGroupOrRhParam(p.name)
+            ? { ...p, flag: evaluateResultFlag(p, p.value, order.gender) }
+            : p,
+        ),
+      };
     }),
   );
   const [includeOutsourced, setIncludeOutsourced] = useState(true);
