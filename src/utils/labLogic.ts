@@ -71,6 +71,263 @@ export function formatINR(amount: number): string {
   })}`;
 }
 
+/**
+ * Formats a Date or epoch ms as YYYYMMDD in IST (Asia/Kolkata, UTC+5:30).
+ */
+export function getIstDateCompact(input: Date | number = new Date()): string {
+  const date = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(date.getTime())) {
+    return getIstDateCompact(new Date());
+  }
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '1970';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${y}${m}${d}`;
+}
+
+/**
+ * Formats a continuous global serial number with a date in unified SL-YYYYMMDD-XXX format.
+ * Serials 1..999 are zero-padded to 3 digits; serials >= 1000 expand naturally.
+ */
+export function formatUnifiedLabNo(dateCompactOrIso: string, serial: number): string {
+  const cleanDate = String(dateCompactOrIso || '').replace(/[^0-9]/g, '').slice(0, 8);
+  const datePart = /^\d{8}$/.test(cleanDate) ? cleanDate : getIstDateCompact();
+  const safeSerial = Number.isFinite(serial) ? Math.max(1, Math.floor(serial)) : 1;
+  const seq = String(safeSerial).padStart(3, '0');
+  return `SL-${datePart}-${seq}`;
+}
+
+/**
+ * Formats a continuous numeric serial number (1, 2, 3...) as a plain string.
+ */
+export function formatSerialLabNo(serial: number): string {
+  const safe = Number.isFinite(serial) ? Math.max(1, Math.floor(serial)) : 1;
+  return String(safe);
+}
+
+/**
+ * Extracts a comparable millisecond timestamp from createdAt only (returns 0 if unavailable).
+ */
+function extractCreatedAtMs(
+  createdAt: PatientOrder['createdAt'] | string | null | undefined,
+): number {
+  const created = createdAt as
+    | { toMillis?: () => number; toDate?: () => Date; seconds?: number; nanoseconds?: number }
+    | string
+    | null
+    | undefined;
+  if (created && typeof created === 'object') {
+    try {
+      if (typeof created.toMillis === 'function') {
+        const ms = created.toMillis();
+        if (Number.isFinite(ms)) return ms;
+      }
+      if (typeof created.toDate === 'function') {
+        const ms = created.toDate().getTime();
+        if (Number.isFinite(ms)) return ms;
+      }
+      if (typeof created.seconds === 'number' && Number.isFinite(created.seconds)) {
+        const nanos = typeof created.nanoseconds === 'number' ? created.nanoseconds : 0;
+        return created.seconds * 1000 + Math.floor(nanos / 1_000_000);
+      }
+    } catch {
+      return 0;
+    }
+  } else if (typeof created === 'string') {
+    const parsed = Date.parse(created);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+/**
+ * Extracts a comparable millisecond timestamp for chronological ordering.
+ */
+export function extractOrderSortTimeMs(
+  order: Pick<PatientOrder, 'createdAt' | 'visitDate'>,
+): number {
+  const createdMs = extractCreatedAtMs(order.createdAt);
+  if (createdMs > 0) return createdMs;
+
+  if (order.visitDate && /^\d{4}-\d{2}-\d{2}$/.test(order.visitDate.trim())) {
+    const parsed = Date.parse(`${order.visitDate.trim()}T00:00:00+05:30`);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+/**
+ * Derives an existing order's registration date as YYYYMMDD in IST.
+ * Prefers createdAt converted to IST; falls back to visitDate if createdAt is missing.
+ */
+export function getOrderIstDateCompact(
+  order: Pick<PatientOrder, 'createdAt' | 'visitDate'>,
+): string {
+  const createdMs = extractCreatedAtMs(order.createdAt);
+  if (createdMs > 0) return getIstDateCompact(createdMs);
+  if (order.visitDate && /^\d{4}-\d{2}-\d{2}$/.test(order.visitDate.trim())) {
+    return order.visitDate.trim().replaceAll('-', '');
+  }
+  return getIstDateCompact();
+}
+
+const UNIFIED_LAB_NO_RE = /^SL-(\d{8})-(\d{3,})$/;
+
+/**
+ * Checks whether an order already uses the unified continuous SL-YYYYMMDD-XXX format
+ * matching its stored global serialNo.
+ */
+export function isContinuousSerialOrder(
+  order: Pick<PatientOrder, 'labNo' | 'serialNo'>,
+): boolean {
+  if (typeof order.serialNo !== 'number' || !Number.isInteger(order.serialNo) || order.serialNo < 1) {
+    return false;
+  }
+  const match = (order.labNo || '').trim().match(UNIFIED_LAB_NO_RE);
+  if (!match) return false;
+  return match[2] === String(order.serialNo).padStart(3, '0');
+}
+
+/**
+ * Returns the global numeric serial number for an order, or 0 if not yet migrated.
+ * Does NOT blindly parse the suffix of legacy daily-resetting SL-YYYYMMDD-XXX strings
+ * unless an authoritative serialNo is present.
+ */
+export function getOrderNumericSerial(
+  order: Pick<PatientOrder, 'labNo' | 'serialNo'>,
+): number {
+  if (typeof order.serialNo === 'number' && Number.isInteger(order.serialNo) && order.serialNo >= 1) {
+    return order.serialNo;
+  }
+  if (/^\d+$/.test((order.labNo || '').trim())) {
+    const parsed = Number((order.labNo || '').trim());
+    if (Number.isInteger(parsed) && parsed >= 1) return parsed;
+  }
+  return 0;
+}
+
+/**
+ * Sorts orders newest-first by continuous global serial number descending (e.g., 010, 009... -> 001),
+ * falling back to registration timestamp descending for unmigrated legacy orders.
+ */
+export function sortOrdersBySerialDesc(orders: PatientOrder[]): PatientOrder[] {
+  return [...orders].sort((a, b) => {
+    const serA = getOrderNumericSerial(a);
+    const serB = getOrderNumericSerial(b);
+    if (serA !== serB) {
+      if (serA > 0 && serB > 0) return serB - serA;
+      const timeDiff = extractOrderSortTimeMs(b) - extractOrderSortTimeMs(a);
+      if (timeDiff !== 0) return timeDiff;
+      return serB - serA;
+    }
+    const timeDiff = extractOrderSortTimeMs(b) - extractOrderSortTimeMs(a);
+    if (timeDiff !== 0) return timeDiff;
+    return b.id.localeCompare(a.id);
+  });
+}
+
+export interface SerialMigrationUpdate {
+  id: string;
+  serialNo: number;
+  labNo: string;
+  legacyLabNo?: string;
+}
+
+export interface SerialMigrationPlan {
+  updates: SerialMigrationUpdate[];
+  nextLastSerial: number;
+  unchangedCount: number;
+  totalOrders: number;
+}
+
+/**
+ * Builds an idempotent chronological merge & re-numbering plan assigning continuous
+ * unified SL-YYYYMMDD-XXX numbers (oldest = 001, newest = 00N) using each order's own
+ * registration date in IST. Preserves previous Lab No inside legacyLabNo without
+ * overwriting an already archived legacyLabNo.
+ */
+export function buildSerialMigrationPlan(orders: PatientOrder[]): SerialMigrationPlan {
+  const orderedAsc = [...orders].sort((a, b) => {
+    const timeA = extractOrderSortTimeMs(a);
+    const timeB = extractOrderSortTimeMs(b);
+    if (timeA !== timeB) return timeA - timeB;
+    const visitCmp = (a.visitDate || '').localeCompare(b.visitDate || '');
+    if (visitCmp !== 0) return visitCmp;
+    const serA = getOrderNumericSerial(a);
+    const serB = getOrderNumericSerial(b);
+    if (serA > 0 && serB > 0 && serA !== serB) return serA - serB;
+    const labCmp = (a.labNo || '').localeCompare(b.labNo || '');
+    if (labCmp !== 0) return labCmp;
+    return a.id.localeCompare(b.id);
+  });
+
+  const updates: SerialMigrationUpdate[] = [];
+  let unchangedCount = 0;
+
+  orderedAsc.forEach((order, idx) => {
+    const nextSerial = idx + 1;
+    const dateCompact = getOrderIstDateCompact(order);
+    const nextLabNo = formatUnifiedLabNo(dateCompact, nextSerial);
+    const currentLabNo = (order.labNo || '').trim();
+    const existingLegacy = (order.legacyLabNo || '').trim();
+
+    const preservedLegacy = existingLegacy || currentLabNo;
+
+    const sameSerial = order.serialNo === nextSerial;
+    const sameLabNo = currentLabNo === nextLabNo;
+    const sameLegacy = preservedLegacy ? existingLegacy === preservedLegacy : true;
+
+    if (sameSerial && sameLabNo && sameLegacy) {
+      unchangedCount += 1;
+      return;
+    }
+
+    const patch: SerialMigrationUpdate = {
+      id: order.id,
+      serialNo: nextSerial,
+      labNo: nextLabNo,
+    };
+    if (preservedLegacy && preservedLegacy !== existingLegacy) {
+      patch.legacyLabNo = preservedLegacy.slice(0, 40);
+    }
+    updates.push(patch);
+  });
+
+  return {
+    updates,
+    nextLastSerial: orderedAsc.length,
+    unchangedCount,
+    totalOrders: orderedAsc.length,
+  };
+}
+
+/**
+ * Checks whether an order matches a search query across patient name, unified SL-YYYYMMDD-XXX
+ * lab no, global serial (e.g. "9", "#9", "009"), archived legacyLabNo, mobile, or tests.
+ */
+export function matchesOrderSearch(order: PatientOrder, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const serialText = order.serialNo ? String(order.serialNo) : '';
+  const paddedSerial = order.serialNo ? String(order.serialNo).padStart(3, '0') : '';
+  return (
+    order.patientName.toLowerCase().includes(q) ||
+    order.labNo.toLowerCase().includes(q) ||
+    (serialText && (serialText === q || `#${serialText}` === q)) ||
+    (paddedSerial && (paddedSerial === q || `#${paddedSerial}` === q)) ||
+    (order.legacyLabNo || '').toLowerCase().includes(q) ||
+    order.mobile.includes(q) ||
+    order.tests.some((t) => t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))
+  );
+}
+
+/** @deprecated Legacy daily-reset helper kept only for reference; new orders use formatUnifiedLabNo with atomic global counter. */
 export function generateLabNo(visitDate: string, existingCountForDate: number): string {
   const compact = visitDate.replaceAll('-', '');
   const seq = String(existingCountForDate + 1).padStart(3, '0');

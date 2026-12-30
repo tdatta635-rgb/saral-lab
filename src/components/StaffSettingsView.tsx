@@ -47,7 +47,7 @@ export function StaffView({
   return (
     <div className="space-y-6">
       {/* Pre-approve invite form */}
-      <form onSubmit={handleInvite} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <form onSubmit={handleInvite} className="bg-white border border-[#DCE3EC] rounded-xl p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">Pre-Approve Staff Email</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -61,7 +61,7 @@ export function StaffView({
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Staff Full Name"
-            className="sm:col-span-4 px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="sm:col-span-4 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
           <input
             type="email"
@@ -69,12 +69,12 @@ export function StaffView({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="staff@gmail.com"
-            className="sm:col-span-4 px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="sm:col-span-4 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as 'technician' | 'admin')}
-            className="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+            className="sm:col-span-2 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white"
           >
             <option value="technician">Technician</option>
             <option value="admin">Admin</option>
@@ -82,7 +82,7 @@ export function StaffView({
           <button
             type="submit"
             disabled={saving}
-            className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+            className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
             Authorize
@@ -112,8 +112,8 @@ export function StaffView({
       </form>
 
       {/* Registered Staff List */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#DCE3EC]">
           <h2 className="text-sm font-semibold text-slate-900">Signed-In Staff Accounts ({staffList.length})</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Deleting a user permanently removes their access and saved invite. If they sign in again later, they will stay Pending until an Admin approves them.
@@ -122,7 +122,7 @@ export function StaffView({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 text-left">
+              <tr className="border-b border-[#DCE3EC] bg-slate-50 text-xs text-slate-500 text-left">
                 <th className="py-2.5 px-4 font-medium">Name / Email</th>
                 <th className="py-2.5 px-4 font-medium">Role</th>
                 <th className="py-2.5 px-4 font-medium">Access</th>
@@ -150,7 +150,7 @@ export function StaffView({
                           const nextRole = e.target.value as UserRole;
                           void onUpdateStaff(member.uid, nextRole, nextRole !== 'pending');
                         }}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg disabled:opacity-60"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg disabled:opacity-60"
                       >
                         <option value="pending">Pending Approval</option>
                         <option value="technician">Technician</option>
@@ -164,7 +164,7 @@ export function StaffView({
                           disabled={isOwner || isSelf}
                           checked={member.active}
                           onChange={(e) => void onUpdateStaff(member.uid, member.role, e.target.checked)}
-                          className="accent-teal-700 w-4 h-4 disabled:opacity-60"
+                          className="accent-[#0F4C5C] w-4 h-4 disabled:opacity-60"
                         />
                         {member.active ? 'Active' : 'Inactive'}
                       </label>
@@ -193,7 +193,7 @@ export function StaffView({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteUid(null)}
-                            className="px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            className="px-2 py-1 text-xs font-medium rounded-md border border-[#DCE3EC] text-slate-600 hover:bg-slate-50 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -269,7 +269,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <form onSubmit={handleSubmit} className="max-w-3xl bg-white border border-[#DCE3EC] rounded-xl p-6 space-y-5">
       <div>
         <h2 className="text-base font-semibold text-slate-900">Laboratory Letterhead & Policy</h2>
         <p className="text-xs text-slate-500 mt-0.5">
@@ -296,7 +296,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             required
             value={form.labName}
             onChange={(e) => setForm((f) => ({ ...f, labName: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -304,7 +304,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <input
             value={form.tagline}
             onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -312,7 +312,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <input
             value={form.registrationNo}
             onChange={(e) => setForm((f) => ({ ...f, registrationNo: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg font-mono"
           />
         </div>
         <div className="sm:col-span-2">
@@ -320,7 +320,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <input
             value={form.address}
             onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -329,7 +329,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
             placeholder="e.g. 9876543210"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
           />
         </div>
         <div>
@@ -339,7 +339,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             value={form.email}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
             placeholder="e.g. info@yourlab.com"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -347,7 +347,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <input
             value={form.pathologistName}
             onChange={(e) => setForm((f) => ({ ...f, pathologistName: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -355,7 +355,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <input
             value={form.pathologistDegree}
             onChange={(e) => setForm((f) => ({ ...f, pathologistDegree: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div className="sm:col-span-2">
@@ -372,7 +372,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             value={form.centerLocation}
             onChange={(e) => setForm((f) => ({ ...f, centerLocation: e.target.value }))}
             placeholder="e.g. Pratap Vihar, Ghaziabad"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div>
@@ -385,7 +385,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             max={100}
             value={form.maxTechnicianDiscountPct}
             onChange={(e) => setForm((f) => ({ ...f, maxTechnicianDiscountPct: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono tabular-nums"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg font-mono tabular-nums"
           />
         </div>
         <div className="flex items-end pb-2">
@@ -394,7 +394,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
               type="checkbox"
               checked={form.showRapidKitMeta}
               onChange={(e) => setForm((f) => ({ ...f, showRapidKitMeta: e.target.checked }))}
-              className="accent-teal-700 w-4 h-4"
+              className="accent-[#0F4C5C] w-4 h-4"
             />
             Show Rapid Kit Name, Lot & Expiry on A4 Reports
           </label>
@@ -405,7 +405,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
               type="checkbox"
               checked={form.includePdfHeader}
               onChange={(e) => setForm((f) => ({ ...f, includePdfHeader: e.target.checked }))}
-              className="accent-teal-700 w-4 h-4"
+              className="accent-[#0F4C5C] w-4 h-4"
             />
             Include Lab Header on PDF & Print (keep unchecked for no header)
           </label>
@@ -417,7 +417,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
           <select
             value={form.pdfTopMarginMm}
             onChange={(e) => setForm((f) => ({ ...f, pdfTopMarginMm: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white"
           >
             <option value="10">10 mm (Compact / Plain PDF)</option>
             <option value="20">20 mm</option>
@@ -432,7 +432,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             rows={2}
             value={form.footerNote}
             onChange={(e) => setForm((f) => ({ ...f, footerNote: e.target.value }))}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
           />
         </div>
         <div className="sm:col-span-2">
@@ -443,7 +443,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
             rows={3}
             value={form.whatsappTemplate}
             onChange={(e) => setForm((f) => ({ ...f, whatsappTemplate: e.target.value }))}
-            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#CBD5E1] rounded-lg"
           />
           <p className="text-[11px] text-slate-500 mt-1">
             Available tags: {'{patientName}'}, {'{labName}'}, {'{labNo}'}, {'{date}'}, {'{tests}'}, {'{status}'}, {'{total}'}, {'{paid}'}, {'{balance}'}
@@ -478,7 +478,7 @@ export function SettingsView({ settings, onSaveSettings }: SettingsViewProps) {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
         >
           <Save className="w-4 h-4" />
           {saving ? 'Saving...' : 'Save Settings'}

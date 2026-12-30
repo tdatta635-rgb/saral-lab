@@ -183,7 +183,7 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
             type="button"
             disabled={busy}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
           >
             <Upload className="w-3.5 h-3.5" />
             {busy ? 'Loading...' : 'Upload Image'}
@@ -194,7 +194,7 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
               setError('');
               setShowPad((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <PenTool className="w-3.5 h-3.5" />
             {showPad ? 'Close Pad' : 'Draw'}
@@ -216,7 +216,7 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
       </div>
 
       {value && !showPad && (
-        <div className="border border-slate-200 rounded-lg bg-white p-3 flex items-center justify-center min-h-20">
+        <div className="border border-[#DCE3EC] rounded-lg bg-white p-3 flex items-center justify-center min-h-20">
           <img
             src={value}
             alt="Doctor signature preview"
@@ -226,13 +226,13 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
       )}
 
       {!value && !showPad && (
-        <div className="border border-dashed border-slate-300 rounded-lg bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+        <div className="border border-dashed border-[#CBD5E1] rounded-lg bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
           No signature added yet. Upload a scanned PNG/JPG or draw one above.
         </div>
       )}
 
       {showPad && (
-        <div className="border border-slate-300 rounded-lg bg-white p-3 space-y-2.5">
+        <div className="border border-[#CBD5E1] rounded-lg bg-white p-3 space-y-2.5">
           <p className="text-[11px] text-slate-500">Draw signature below using mouse or finger:</p>
           <canvas
             ref={canvasRef}
@@ -242,13 +242,13 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="w-full h-28 bg-slate-50 border border-dashed border-slate-300 rounded touch-none cursor-crosshair"
+            className="w-full h-28 bg-slate-50 border border-dashed border-[#CBD5E1] rounded touch-none cursor-crosshair"
           />
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={clearPad}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-[#CBD5E1] text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               Clear
@@ -256,7 +256,7 @@ export function DoctorSignatureControl({ value, onChange }: DoctorSignatureContr
             <button
               type="button"
               onClick={applyDrawnSignature}
-              className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               Use Signature

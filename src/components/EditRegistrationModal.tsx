@@ -198,25 +198,25 @@ export function EditRegistrationModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Edit registration for ${order.patientName}`}
-      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4 no-print"
+      className="fixed inset-0 z-50 bg-[#0B2D38]/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4 no-print"
     >
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="bg-[#F1F5F9] border border-[#E2E8F0] rounded-xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden shadow-xl"
+        className="bg-[#F4F7FA] border border-[#DCE3EC] rounded-xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl"
       >
         {/* Header */}
-        <div className="bg-white border-b border-[#E2E8F0] px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-white border-b border-[#DCE3EC] px-5 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-[#0F172A] truncate">Edit Registration</h2>
-            <p className="text-xs text-slate-600">
-              <span className="font-mono font-medium">{order.labNo}</span> · {formatDisplayDate(order.visitDate)}
+            <p className="text-xs text-slate-600 tabular-nums">
+              <span className="font-mono font-medium text-[#0F4C5C]">{order.labNo}</span> · {formatDisplayDate(order.visitDate)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close edit registration dialog"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+            className="p-2 rounded-lg text-slate-500 hover:text-[#0F172A] hover:bg-[#F4F7FA] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -227,7 +227,7 @@ export function EditRegistrationModal({
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-800"
+              className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
@@ -235,12 +235,12 @@ export function EditRegistrationModal({
           )}
 
           {/* Patient Details Card */}
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <h3 className="text-sm font-semibold text-[#0F172A]">Patient Details</h3>
             <div className="grid sm:grid-cols-12 gap-3">
               <div className="sm:col-span-6">
                 <label htmlFor="edit-patient-name" className="block text-xs font-medium text-slate-700 mb-1">
-                  Patient Name <span className="text-red-600">*</span>
+                  Patient Name <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="edit-patient-name"
@@ -248,14 +248,14 @@ export function EditRegistrationModal({
                   maxLength={120}
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
                   placeholder="Enter patient name"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label htmlFor="edit-age" className="block text-xs font-medium text-slate-700 mb-1">
-                  Age <span className="text-red-600">*</span>
+                  Age <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="edit-age"
@@ -264,7 +264,7 @@ export function EditRegistrationModal({
                   max={150}
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 tabular-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20 tabular-nums"
                 />
               </div>
 
@@ -276,7 +276,7 @@ export function EditRegistrationModal({
                   id="edit-age-unit"
                   value={ageUnit}
                   onChange={(e) => setAgeUnit(e.target.value as AgeUnit)}
-                  className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="w-full px-2.5 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
                 >
                   <option value="Years">Years</option>
                   <option value="Months">Months</option>
@@ -292,7 +292,7 @@ export function EditRegistrationModal({
                   id="edit-gender"
                   value={gender}
                   onChange={(e) => setGender(e.target.value as Gender)}
-                  className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="w-full px-2.5 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
                 >
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
@@ -310,7 +310,7 @@ export function EditRegistrationModal({
                   maxLength={20}
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 tabular-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20 tabular-nums"
                   placeholder="10-digit WhatsApp / contact number"
                 />
               </div>
@@ -325,7 +325,7 @@ export function EditRegistrationModal({
                   maxLength={120}
                   value={referredBy}
                   onChange={(e) => setReferredBy(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
                   placeholder="Self or Doctor Name"
                 />
               </div>
@@ -335,7 +335,7 @@ export function EditRegistrationModal({
           {/* Selected Tests & Add Picker */}
           <div className="grid lg:grid-cols-12 gap-4">
             {/* Currently Selected Tests */}
-            <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col">
+            <div className="lg:col-span-6 bg-white border border-[#DCE3EC] rounded-xl p-4 flex flex-col shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="text-sm font-semibold text-[#0F172A]">
                   Selected Tests ({selectedTests.length})
@@ -363,10 +363,10 @@ export function EditRegistrationModal({
                       key={t.testId}
                       className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 ${
                         confirming
-                          ? 'bg-red-50 border-red-300'
+                          ? 'bg-rose-50 border-rose-300'
                           : isNew
-                          ? 'bg-blue-50/70 border-blue-200'
-                          : 'bg-slate-50 border-slate-200'
+                          ? 'bg-[#EBF4FA] border-[#B8D6EA]'
+                          : 'bg-[#F8FAFC] border-[#DCE3EC]'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -378,12 +378,12 @@ export function EditRegistrationModal({
                             </span>
                           )}
                           {isNew && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#DCEAF4] text-[#0F4C5C] border border-[#B8D6EA]">
                               New
                             </span>
                           )}
                           {t.executionMode === 'outsource' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-800 border border-slate-300">
                               Outsource
                             </span>
                           )}
@@ -402,14 +402,14 @@ export function EditRegistrationModal({
                             <button
                               type="button"
                               onClick={() => handleRemoveTest(t)}
-                              className="px-2 py-1 text-[10px] font-semibold rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer"
+                              className="px-2 py-1 text-[10px] font-semibold rounded bg-[#DC2626] text-white hover:bg-[#B91C1C] cursor-pointer"
                             >
                               Remove
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmRemoveId(null)}
-                              className="px-1.5 py-1 text-[10px] font-medium rounded border border-slate-300 bg-white text-slate-700 cursor-pointer"
+                              className="px-1.5 py-1 text-[10px] font-medium rounded border border-[#CBD5E1] bg-white text-slate-700 cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -432,8 +432,8 @@ export function EditRegistrationModal({
               </div>
 
               {/* Optional Home Collection Fee adjustment */}
-              <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-2">
-                <Home className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <div className="mt-3 pt-3 border-t border-[#DCE3EC] flex items-center gap-2">
+                <Home className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
                 <span className="text-[11px] font-medium text-slate-700 shrink-0">Home Collection ₹</span>
                 <input
                   type="number"
@@ -441,13 +441,13 @@ export function EditRegistrationModal({
                   step="1"
                   value={homeFeeInput}
                   onChange={(e) => setHomeFeeInput(e.target.value)}
-                  className="w-20 px-2 py-1 text-xs border border-slate-300 rounded-md tabular-nums"
+                  className="w-20 px-2 py-1 text-xs border border-[#CBD5E1] rounded-lg tabular-nums focus:outline-none focus:border-[#1D6FA5]"
                   aria-label="Home collection fee"
                 />
                 <button
                   type="button"
                   onClick={handleApplyHomeFee}
-                  className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-teal-700 text-teal-800 hover:bg-teal-50 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#0F4C5C] text-[#0F4C5C] hover:bg-[#E8F1F4] cursor-pointer whitespace-nowrap"
                 >
                   {existingHc ? 'Update Fee' : 'Add Fee'}
                 </button>
@@ -455,7 +455,7 @@ export function EditRegistrationModal({
             </div>
 
             {/* Add Tests from Catalog */}
-            <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col">
+            <div className="lg:col-span-6 bg-white border border-[#DCE3EC] rounded-xl p-4 flex flex-col shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <h3 className="text-sm font-semibold text-[#0F172A] mb-2.5">Add Tests</h3>
 
               <div className="flex gap-2 mb-2.5">
@@ -466,7 +466,7 @@ export function EditRegistrationModal({
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Search test name, code, or category..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
                   />
                 </div>
               </div>
@@ -482,10 +482,10 @@ export function EditRegistrationModal({
                     key={key}
                     type="button"
                     onClick={() => setModeFilter(key)}
-                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer whitespace-nowrap transition-colors ${
                       modeFilter === key
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-[#0F4C5C] text-white'
+                        : 'bg-[#F4F7FA] text-slate-700 hover:bg-[#DCE3EC]'
                     }`}
                   >
                     {label}
@@ -502,7 +502,7 @@ export function EditRegistrationModal({
                     return (
                       <div
                         key={test.id}
-                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50"
+                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-[#DCE3EC] hover:bg-[#F4F7FA]"
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-medium text-[#0F172A] truncate">{test.name}</div>
@@ -526,7 +526,7 @@ export function EditRegistrationModal({
                             className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md ${
                               alreadyAdded
                                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                : 'bg-teal-700 hover:bg-teal-800 text-white cursor-pointer'
+                                : 'bg-[#0F4C5C] hover:bg-[#0B3946] text-white cursor-pointer'
                             }`}
                           >
                             {alreadyAdded ? 'Added' : (
@@ -546,7 +546,7 @@ export function EditRegistrationModal({
           </div>
 
           {/* Live Billing Recalculation Summary */}
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="text-sm font-semibold text-[#0F172A]">Auto-Recalculated Billing</h3>
               <span
@@ -554,8 +554,8 @@ export function EditRegistrationModal({
                   preview.order.paymentStatus === 'paid'
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                     : preview.order.paymentStatus === 'partial'
-                    ? 'bg-sky-100 text-sky-800 border border-sky-300'
-                    : 'bg-red-100 text-red-800 border border-red-300'
+                    ? 'bg-[#EBF4FA] text-[#1D6FA5] border border-[#B8D6EA]'
+                    : 'bg-rose-100 text-rose-800 border border-rose-300'
                 }`}
               >
                 {preview.order.paymentStatus.toUpperCase()}
@@ -563,13 +563,13 @@ export function EditRegistrationModal({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE3EC]">
                 <div className="text-slate-500">Subtotal</div>
                 <div className="font-mono font-semibold text-[#0F172A] text-sm tabular-nums mt-0.5">
                   {formatINR(preview.order.subtotal)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE3EC]">
                 <div className="text-slate-500">
                   Discount ({preview.order.discountType === 'percent' ? `${preview.order.discountValue}%` : 'Flat'})
                 </div>
@@ -577,9 +577,9 @@ export function EditRegistrationModal({
                   -{formatINR(preview.order.discountAmount)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-teal-50 border border-teal-200">
-                <div className="text-teal-800 font-medium">New Total</div>
-                <div className="font-mono font-bold text-teal-950 text-sm tabular-nums mt-0.5">
+              <div className="p-2.5 rounded-lg bg-[#E8F1F4] border border-[#C6DCE2]">
+                <div className="text-[#0F4C5C] font-medium">New Total</div>
+                <div className="font-mono font-bold text-[#0B2D38] text-sm tabular-nums mt-0.5">
                   {formatINR(preview.order.totalAmount)}
                 </div>
               </div>
@@ -589,11 +589,11 @@ export function EditRegistrationModal({
                   {formatINR(preview.order.paidAmount)}
                 </div>
               </div>
-              <div className={`p-2.5 rounded-lg border ${preview.order.balanceDue > 0 ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
-                <div className={preview.order.balanceDue > 0 ? 'text-red-800 font-medium' : 'text-slate-500'}>
+              <div className={`p-2.5 rounded-lg border ${preview.order.balanceDue > 0 ? 'bg-rose-50 border-rose-200' : 'bg-[#F8FAFC] border-[#DCE3EC]'}`}>
+                <div className={preview.order.balanceDue > 0 ? 'text-rose-800 font-medium' : 'text-slate-500'}>
                   Balance Due
                 </div>
-                <div className={`font-mono font-bold text-sm tabular-nums mt-0.5 ${preview.order.balanceDue > 0 ? 'text-red-700' : 'text-[#0F172A]'}`}>
+                <div className={`font-mono font-bold text-sm tabular-nums mt-0.5 ${preview.order.balanceDue > 0 ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>
                   {formatINR(preview.order.balanceDue)}
                 </div>
               </div>
@@ -614,19 +614,19 @@ export function EditRegistrationModal({
         </div>
 
         {/* Footer */}
-        <div className="bg-white border-t border-[#E2E8F0] px-5 py-3.5 flex items-center justify-end gap-2.5">
+        <div className="bg-white border-t border-[#DCE3EC] px-5 py-3.5 flex items-center justify-end gap-2.5">
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-[#F4F7FA] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#0F766E] hover:bg-[#0D625B] text-white shadow-xs disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#0F4C5C] hover:bg-[#0B3946] text-white shadow-xs disabled:opacity-60 cursor-pointer transition-colors"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Saving...' : 'Save Changes'}

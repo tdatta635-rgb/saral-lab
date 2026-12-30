@@ -506,12 +506,12 @@ export function OrderDetailModal({
       ? 'border-4 border-double border-slate-400'
       : reportFmt.boxStyle === 'single'
       ? 'border border-slate-400'
-      : 'border-b border-slate-200 pb-2';
+      : 'border-b border-[#DCE3EC] pb-2';
   const reportDividerClass =
     reportFmt.boxStyle === 'double'
-      ? 'border-r-4 border-double border-slate-300'
+      ? 'border-r-4 border-double border-[#CBD5E1]'
       : reportFmt.boxStyle === 'single'
-      ? 'border-r border-slate-300'
+      ? 'border-r border-[#CBD5E1]'
       : '';
   const reportTextClass =
     reportFmt.fontSize === 'small'
@@ -537,11 +537,11 @@ export function OrderDetailModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Order ${order.labNo} for ${order.patientName}`}
-      className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-2 sm:p-5 print:static print:bg-white print:p-0"
+      className="fixed inset-0 z-40 bg-[#0B2D38]/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-5 print:static print:bg-white print:p-0"
     >
-      <div className="bg-slate-50 border border-slate-200 rounded-xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden print:border-none print:rounded-none print:max-h-none print:bg-white">
+      <div className="bg-slate-50 border border-[#DCE3EC] rounded-xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden print:border-none print:rounded-none print:max-h-none print:bg-white">
         {/* Top Modal Header */}
-        <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div className="bg-white border-b border-[#DCE3EC] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
               {order.patientName} <span className="font-mono text-xs text-slate-500 font-normal">· {order.labNo}</span>
@@ -601,7 +601,7 @@ export function OrderDetailModal({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteOrder(false)}
-                    className="px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="px-2 py-1.5 text-xs font-medium rounded-lg border border-[#DCE3EC] text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -655,8 +655,8 @@ export function OrderDetailModal({
                 const catalogMatch = findMatchingCatalogTest(test, catalogTests);
                 const needsCatalogSync = Boolean(catalogMatch && hasCatalogParameterDiff(test, catalogMatch));
                 return (
-                <section key={test.testId} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <section key={test.testId} className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-[#DCE3EC] flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-semibold text-slate-900">
                         {test.name}
@@ -676,7 +676,7 @@ export function OrderDetailModal({
                         <button
                           type="button"
                           onClick={() => syncTestFromCatalog(ti)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-[#9CC0CA] bg-[#E8F1F4] text-[#0F4C5C] hover:bg-[#D5E6EC] cursor-pointer whitespace-nowrap"
                         >
                           <RefreshCw className="w-3 h-3" />
                           Sync from Test Rates
@@ -692,8 +692,8 @@ export function OrderDetailModal({
                         }
                         className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border cursor-pointer whitespace-nowrap ${
                           editingParamsMap[ti]
-                            ? 'bg-teal-50 border-teal-300 text-teal-800'
-                            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#E8F1F4] border-[#9CC0CA] text-[#0F4C5C]'
+                            : 'bg-white border-[#CBD5E1] text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         <Pencil className="w-3 h-3" />
@@ -704,7 +704,7 @@ export function OrderDetailModal({
                           type="checkbox"
                           checked={test.verified}
                           onChange={(e) => updateTestField(ti, 'verified', e.target.checked)}
-                          className="accent-teal-700 w-4 h-4"
+                          className="accent-[#0F4C5C] w-4 h-4"
                         />
                         Verified
                       </label>
@@ -723,7 +723,7 @@ export function OrderDetailModal({
                           value={test.method}
                           onChange={(e) => updateTestField(ti, 'method', e.target.value)}
                           placeholder="e.g. Automated Cell Counter / GOD-POD / Photometric"
-                          className="w-full sm:max-w-md px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                          className="w-full sm:max-w-md px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg"
                         />
                       </div>
                     )}
@@ -740,7 +740,7 @@ export function OrderDetailModal({
                             value={test.kitName}
                             onChange={(e) => updateTestField(ti, 'kitName', e.target.value)}
                             placeholder="e.g. Tridot / Combo Kit"
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg"
                           />
                         </div>
                         <div>
@@ -752,7 +752,7 @@ export function OrderDetailModal({
                             value={test.kitLotNo}
                             onChange={(e) => updateTestField(ti, 'kitLotNo', e.target.value)}
                             placeholder="e.g. LOT-2026A"
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono"
                           />
                         </div>
                         <div>
@@ -764,7 +764,7 @@ export function OrderDetailModal({
                             value={test.kitExpiry}
                             onChange={(e) => updateTestField(ti, 'kitExpiry', e.target.value)}
                             placeholder="e.g. 08/2027"
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono"
                           />
                         </div>
                       </div>
@@ -784,7 +784,7 @@ export function OrderDetailModal({
                               updateTestField(ti, 'outsourceLabId', lab?.id || '');
                               updateTestField(ti, 'outsourceLabName', lab?.name || '');
                             }}
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
                           >
                             <option value="">Select lab...</option>
                             {outsourceLabs.map((l) => (
@@ -803,7 +803,7 @@ export function OrderDetailModal({
                             onChange={(e) =>
                               updateTestField(ti, 'outsourceStatus', e.target.value as OutsourceStatus)
                             }
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
                           >
                             <option value="pending">Pending</option>
                             <option value="sent">Sample Sent</option>
@@ -819,7 +819,7 @@ export function OrderDetailModal({
                             value={test.outsourceRefNo}
                             onChange={(e) => updateTestField(ti, 'outsourceRefNo', e.target.value)}
                             placeholder="Ref / Barcode"
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono"
                           />
                         </div>
                         <div>
@@ -833,7 +833,7 @@ export function OrderDetailModal({
                             onChange={(e) =>
                               updateTestField(ti, 'outsourceCost', Math.max(0, Number(e.target.value) || 0))
                             }
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono tabular-nums"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono tabular-nums"
                           />
                         </div>
                       </div>
@@ -842,13 +842,13 @@ export function OrderDetailModal({
                     {/* Parameters Table */}
                     <div className="overflow-x-auto">
                       {test.parameters.length === 0 ? (
-                        <div className="py-5 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg">
+                        <div className="py-5 text-center text-xs text-slate-500 border border-dashed border-[#DCE3EC] rounded-lg">
                           No result parameters added yet. Click <span className="font-medium text-slate-700">Add Result Row</span> below to enter your own parameters.
                         </div>
                       ) : (
                         <table className="w-full min-w-[600px] text-xs">
                           <thead>
-                            <tr className="text-left text-slate-500 border-b border-slate-200">
+                            <tr className="text-left text-slate-500 border-b border-[#DCE3EC]">
                               <th className="py-2 pr-2 font-medium">Parameter</th>
                               {editingParamsMap[ti] && (
                                 <th className="py-2 px-2 font-medium w-28">Type</th>
@@ -875,7 +875,7 @@ export function OrderDetailModal({
                                         value={param.name}
                                         onChange={(e) => updateParamField(ti, pi, 'name', e.target.value)}
                                         placeholder="e.g. Hemoglobin"
-                                        className="w-full min-w-36 px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                        className="w-full min-w-36 px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md focus:outline-none focus:ring-2 focus:border-[#1D6FA5] focus:ring-[#1D6FA5]/20"
                                       />
                                     ) : (
                                       <span className="font-medium text-slate-900">{param.name}</span>
@@ -889,7 +889,7 @@ export function OrderDetailModal({
                                         onChange={(e) =>
                                           updateParamField(ti, pi, 'paramType', e.target.value as ParamType)
                                         }
-                                        className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                                        className="w-full px-2 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                                       >
                                         <option value="numeric">Numeric</option>
                                         <option value="text">Text</option>
@@ -903,7 +903,7 @@ export function OrderDetailModal({
                                         aria-label={`Result for ${param.name || `row ${pi + 1}`}`}
                                         value={param.value}
                                         onChange={(e) => updateParamValue(ti, pi, e.target.value)}
-                                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:ring-2 focus:border-[#1D6FA5] focus:ring-[#1D6FA5]/20"
                                       >
                                         <option value="">Select result...</option>
                                         {param.options.map((opt) => (
@@ -920,7 +920,7 @@ export function OrderDetailModal({
                                           value={param.value}
                                           onChange={(e) => updateParamValue(ti, pi, e.target.value)}
                                           placeholder={param.paramType === 'numeric' ? 'Enter value' : 'Enter finding'}
-                                          className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                          className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md font-mono tabular-nums focus:outline-none focus:ring-2 focus:border-[#1D6FA5] focus:ring-[#1D6FA5]/20"
                                         />
                                         {editingParamsMap[ti] && param.paramType === 'select' && (
                                           <input
@@ -938,7 +938,7 @@ export function OrderDetailModal({
                                               )
                                             }
                                             placeholder="Options: Negative, Positive"
-                                            className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded-md bg-slate-50"
+                                            className="w-full px-2 py-1 text-[11px] border border-[#DCE3EC] rounded-md bg-slate-50"
                                           />
                                         )}
                                       </div>
@@ -952,7 +952,7 @@ export function OrderDetailModal({
                                         value={param.unit}
                                         onChange={(e) => updateParamField(ti, pi, 'unit', e.target.value)}
                                         placeholder="g/dL"
-                                        className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-md"
+                                        className="w-full px-2 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                                       />
                                     ) : (
                                       <span className="text-slate-800 font-medium">{param.unit || '—'}</span>
@@ -966,7 +966,7 @@ export function OrderDetailModal({
                                         value={resolveReferenceRange(param, order.gender)}
                                         onChange={(e) => updateParamField(ti, pi, 'refRange', e.target.value)}
                                         placeholder="12.0 - 17.0"
-                                        className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-md font-mono tabular-nums"
+                                        className="w-full px-2 py-1.5 text-xs border border-[#CBD5E1] rounded-md font-mono tabular-nums"
                                       />
                                     ) : (
                                       <span className="text-slate-600 font-mono tabular-nums">
@@ -1007,12 +1007,12 @@ export function OrderDetailModal({
                         value={test.remarks}
                         onChange={(e) => updateTestField(ti, 'remarks', e.target.value)}
                         placeholder="Optional comment / interpretation note for this test..."
-                        className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="flex-1 px-3 py-1.5 text-xs border border-[#DCE3EC] rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={() => addCustomParam(ti)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#0F4C5C] bg-[#E8F1F4] border border-[#C6DCE2] rounded-lg hover:bg-[#D5E6EC] cursor-pointer whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Add Result Row
@@ -1028,7 +1028,7 @@ export function OrderDetailModal({
                   type="button"
                   disabled={saving || resultsLocked}
                   onClick={() => handleSaveResults(false)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   Save Draft
@@ -1037,7 +1037,7 @@ export function OrderDetailModal({
                   type="button"
                   disabled={saving || resultsLocked}
                   onClick={() => handleSaveResults(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Verify & Ready Report
@@ -1049,19 +1049,19 @@ export function OrderDetailModal({
           {/* SECTION: A4 REPORT PREVIEW */}
           {section === 'report' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3.5 no-print">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#DCE3EC] rounded-xl p-3.5 no-print">
                 <div className="flex flex-wrap items-center gap-4">
                   <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={showHeader}
                       onChange={(e) => setShowHeader(e.target.checked)}
-                      className="accent-teal-700 w-4 h-4"
+                      className="accent-[#0F4C5C] w-4 h-4"
                     />
                     Show Lab Header on PDF / Print
                   </label>
                   {hasAnyOutsourcedInOrder && !onlyOutsourcedInOrder && (
-                    <span className="text-[11px] font-medium text-purple-800 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-md">
+                    <span className="text-[11px] font-medium text-slate-800 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md">
                       Outsourced tests are excluded from report (visible on Bill)
                     </span>
                   )}
@@ -1073,8 +1073,8 @@ export function OrderDetailModal({
                     onClick={() => setShowReportMetaEditor((v) => !v)}
                     className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer ${
                       showReportMetaEditor
-                        ? 'border-teal-300 bg-teal-50 text-teal-800'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-[#9CC0CA] bg-[#E8F1F4] text-[#0F4C5C]'
+                        : 'border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -1092,8 +1092,8 @@ export function OrderDetailModal({
                     }
                     className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border ${
                       onlyOutsourcedInOrder
-                        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+                        ? 'border-[#DCE3EC] bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
                     }`}
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
@@ -1108,8 +1108,8 @@ export function OrderDetailModal({
                     }
                     className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border ${
                       onlyOutsourcedInOrder
-                        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                        : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer'
+                        ? 'border-[#DCE3EC] bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-[#CBD5E1] bg-white text-slate-900 hover:bg-slate-50 cursor-pointer'
                     }`}
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -1139,7 +1139,7 @@ export function OrderDetailModal({
                     className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg ${
                       onlyOutsourcedInOrder
                         ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                        : 'bg-teal-700 text-white hover:bg-teal-800 cursor-pointer'
+                        : 'bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer'
                     }`}
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -1159,7 +1159,7 @@ export function OrderDetailModal({
               )}
 
               {showReportMetaEditor && (
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 no-print">
+                <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3 no-print">
                   <div className="text-xs font-semibold text-slate-800">
                     Optional Report Header Details (leave blank for automatic values)
                   </div>
@@ -1171,7 +1171,7 @@ export function OrderDetailModal({
                         value={reportMeta.uhidNo}
                         onChange={(e) => setReportMeta((m) => ({ ...m, uhidNo: e.target.value }))}
                         placeholder="NIL"
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                       />
                     </div>
                     <div>
@@ -1181,7 +1181,7 @@ export function OrderDetailModal({
                         value={reportMeta.collectedAt}
                         onChange={(e) => setReportMeta((m) => ({ ...m, collectedAt: e.target.value }))}
                         placeholder="e.g. 17/Nov/2025 12:21PM"
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                       />
                     </div>
                     <div>
@@ -1191,7 +1191,7 @@ export function OrderDetailModal({
                         value={reportMeta.reportedAt}
                         onChange={(e) => setReportMeta((m) => ({ ...m, reportedAt: e.target.value }))}
                         placeholder="e.g. 17/Nov/2025 07:23PM"
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -1201,7 +1201,7 @@ export function OrderDetailModal({
                         value={reportMeta.centerLocation}
                         onChange={(e) => setReportMeta((m) => ({ ...m, centerLocation: e.target.value }))}
                         placeholder={settings.centerLocation || settings.address}
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                       />
                     </div>
                     <div className="flex items-end justify-end">
@@ -1209,7 +1209,7 @@ export function OrderDetailModal({
                         type="button"
                         disabled={saving}
                         onClick={handleSaveReportMeta}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
                       >
                         <Save className="w-3.5 h-3.5" />
                         Save Details
@@ -1221,13 +1221,13 @@ export function OrderDetailModal({
 
               {/* A4 Printable Sheet */}
               <article
-                className={`print-sheet mx-auto bg-white border border-slate-200 rounded-lg shadow-xs max-w-[210mm] min-h-[260mm] px-8 sm:px-10 pb-8 sm:pb-10 text-slate-900 flex flex-col ${
+                className={`print-sheet mx-auto bg-white border border-[#DCE3EC] rounded-lg shadow-xs max-w-[210mm] min-h-[260mm] px-8 sm:px-10 pb-8 sm:pb-10 text-slate-900 flex flex-col ${
                   showHeader ? 'pt-8 sm:pt-10' : topSpaceClass
                 }`}
               >
                 {/* Letterhead (hidden when showHeader is false for headerless PDF / pre-printed paper) */}
                 {showHeader && (
-                  <header className="border-b-2 border-teal-700 pb-4 mb-5 flex items-start justify-between gap-4">
+                  <header className="border-b-2 border-[#0F4C5C] pb-4 mb-5 flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       {settings.labLogoDataUrl && (
                         <img
@@ -1303,27 +1303,27 @@ export function OrderDetailModal({
                     reportCategories.map((cat) => (
                       <div key={cat} className="print-break-avoid">
                         {reportFmt.showCategoryTitle && (
-                          <h2 className="font-bold tracking-wide text-slate-900 border-b border-slate-300 pb-1 mb-2">
+                          <h2 className="font-bold tracking-wide text-slate-900 border-b border-[#CBD5E1] pb-1 mb-2">
                             {cat.toUpperCase()}
                           </h2>
                         )}
                         <table
                           className={`w-full border-collapse ${
-                            reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                            reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                           }`}
                         >
                           <thead>
-                            <tr className="text-left text-slate-900 border-y border-slate-300">
-                              <th className={`py-1.5 px-2 font-semibold w-[40%] ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                            <tr className="text-left text-slate-900 border-y border-[#CBD5E1]">
+                              <th className={`py-1.5 px-2 font-semibold w-[40%] ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                 {reportFmt.colInvestigationLabel || 'Investigation'}
                               </th>
-                              <th className={`py-1.5 px-2 font-semibold w-[20%] ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                              <th className={`py-1.5 px-2 font-semibold w-[20%] ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                 {reportFmt.colResultLabel || 'Result'}
                               </th>
-                              <th className={`py-1.5 px-2 font-semibold w-[14%] ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                              <th className={`py-1.5 px-2 font-semibold w-[14%] ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                 {reportFmt.colUnitLabel || 'Unit'}
                               </th>
-                              <th className={`py-1.5 px-2 font-semibold w-[26%] ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                              <th className={`py-1.5 px-2 font-semibold w-[26%] ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                 {reportFmt.colRangeLabel || 'Reference Range'}
                               </th>
                             </tr>
@@ -1353,7 +1353,7 @@ export function OrderDetailModal({
                                       <td
                                         colSpan={4}
                                         className={`py-1.5 px-2 font-semibold text-slate-900 ${
-                                          reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                                          reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                                         }`}
                                       >
                                         {test.name}
@@ -1374,23 +1374,23 @@ export function OrderDetailModal({
                                             reportFmt.tableStyle === 'striped' && pi % 2 === 1 ? 'bg-slate-50' : 'bg-white'
                                           } ${reportFmt.tableStyle === 'plain' ? 'border-b border-slate-100' : ''}`}
                                         >
-                                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                             {param.name}
                                           </td>
                                           <td
                                             className={`py-1.5 px-2 font-mono tabular-nums ${
                                               isAbn ? 'font-bold text-red-700' : 'text-slate-900'
-                                            } ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}
+                                            } ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}
                                           >
                                             {param.value || '—'}
                                             {param.flag === 'high' && ' (H)'}
                                             {param.flag === 'low' && ' (L)'}
                                             {param.flag === 'abnormal' && ' *'}
                                           </td>
-                                          <td className={`py-1.5 px-2 text-slate-600 ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                                          <td className={`py-1.5 px-2 text-slate-600 ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                             {param.unit || '—'}
                                           </td>
-                                          <td className={`py-1.5 px-2 text-slate-600 font-mono tabular-nums ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                                          <td className={`py-1.5 px-2 text-slate-600 font-mono tabular-nums ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                                             {resolveReferenceRange(param, order.gender) || '—'}
                                           </td>
                                         </tr>
@@ -1415,7 +1415,7 @@ export function OrderDetailModal({
 
                 {/* Signature & Footer */}
                 {(reportFmt.showEndOfReport || reportFmt.showSignature || settings.footerNote) && (
-                  <footer className="pt-10 mt-10 border-t border-slate-200 print-break-avoid">
+                  <footer className="pt-10 mt-10 border-t border-[#DCE3EC] print-break-avoid">
                     {reportFmt.showEndOfReport && (
                       <div className="text-center text-[11px] text-slate-400 mb-6">
                         {reportFmt.endOfReportText || '*** End of Report ***'}
@@ -1452,7 +1452,7 @@ export function OrderDetailModal({
           {/* SECTION: BILL & RECEIPT */}
           {section === 'bill' && (
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 no-print">
+              <div className="bg-white border border-[#DCE3EC] rounded-xl p-3.5 space-y-3 no-print">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {order.balanceDue > 0 && !manualPaidMode ? (
                     <div className="space-y-2 flex-1 min-w-[260px]">
@@ -1500,13 +1500,13 @@ export function OrderDetailModal({
                           placeholder={String(order.balanceDue)}
                           value={dueReceiveInput}
                           onChange={(e) => setDueReceiveInput(e.target.value)}
-                          className="w-28 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                          className="w-28 px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono tabular-nums focus:outline-none focus:ring-2 focus:border-[#1D6FA5] focus:ring-[#1D6FA5]/20"
                         />
                         <button
                           type="button"
                           disabled={saving}
                           onClick={() => setDueReceiveInput(String(order.balanceDue))}
-                          className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer"
+                          className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#C6DCE2] bg-[#E8F1F4] text-[#0F4C5C] hover:bg-[#D5E6EC] cursor-pointer"
                         >
                           Full Due
                         </button>
@@ -1514,7 +1514,7 @@ export function OrderDetailModal({
                           aria-label="Collection payment mode"
                           value={collectMode}
                           onChange={(e) => setCollectMode(e.target.value as PaymentMode)}
-                          className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                          className="px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
                         >
                           <option value="cash">Cash</option>
                           <option value="upi">UPI</option>
@@ -1523,7 +1523,7 @@ export function OrderDetailModal({
                         <button
                           type="submit"
                           disabled={saving}
-                          className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
                         >
                           Update Due Balance
                         </button>
@@ -1591,13 +1591,13 @@ export function OrderDetailModal({
                         step="any"
                         value={paidInput}
                         onChange={(e) => setPaidInput(e.target.value)}
-                        className="w-28 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono tabular-nums"
+                        className="w-28 px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-lg font-mono tabular-nums"
                       />
                       <select
                         aria-label="Payment mode"
                         value={paymentMode}
                         onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
-                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
                       >
                         <option value="cash">Cash</option>
                         <option value="upi">UPI</option>
@@ -1608,14 +1608,14 @@ export function OrderDetailModal({
                         type="button"
                         disabled={saving}
                         onClick={handleUpdatePayment}
-                        className="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
                       >
                         Save Payment
                       </button>
                       <button
                         type="button"
                         onClick={() => setManualPaidMode(false)}
-                        className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#DCE3EC] text-slate-600 hover:bg-slate-50 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -1628,7 +1628,7 @@ export function OrderDetailModal({
                         type="checkbox"
                         checked={showHeader}
                         onChange={(e) => setShowHeader(e.target.checked)}
-                        className="accent-teal-700 w-4 h-4"
+                        className="accent-[#0F4C5C] w-4 h-4"
                       />
                       Show Header
                     </label>
@@ -1639,7 +1639,7 @@ export function OrderDetailModal({
                           includeHeader: showHeader,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       WhatsApp Bill
@@ -1647,7 +1647,7 @@ export function OrderDetailModal({
                     <button
                       type="button"
                       onClick={() => downloadBillPdf(order, settings, showHeader)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download Bill PDF
@@ -1655,7 +1655,7 @@ export function OrderDetailModal({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       Print Bill
@@ -1665,12 +1665,12 @@ export function OrderDetailModal({
               </div>
 
               <article
-                className={`print-sheet mx-auto bg-white border border-slate-200 rounded-lg max-w-[190mm] px-8 pb-8 space-y-5 ${
+                className={`print-sheet mx-auto bg-white border border-[#DCE3EC] rounded-lg max-w-[190mm] px-8 pb-8 space-y-5 ${
                   showHeader ? 'pt-8' : topSpaceClass
                 }`}
               >
                 {showHeader ? (
-                  <header className="border-b-2 border-teal-700 pb-4 flex items-start justify-between gap-4">
+                  <header className="border-b-2 border-[#0F4C5C] pb-4 flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       {settings.labLogoDataUrl && (
                         <img
@@ -1698,7 +1698,7 @@ export function OrderDetailModal({
                     </div>
                   </header>
                 ) : (
-                  <div className="flex items-center justify-between border-b border-slate-300 pb-2 text-xs">
+                  <div className="flex items-center justify-between border-b border-[#CBD5E1] pb-2 text-xs">
                     <span className="font-bold text-slate-900">{billFmt.billTitle || 'BILL / RECEIPT'}</span>
                     <span className="font-mono text-slate-700">
                       {[
@@ -1722,17 +1722,17 @@ export function OrderDetailModal({
 
                 <table
                   className={`w-full text-xs border-collapse ${
-                    billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                    billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                   }`}
                 >
                   <thead>
-                    <tr className="bg-white text-left border-y border-slate-300 text-slate-900">
-                      <th className={`py-2 px-3 w-10 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>#</th>
-                      <th className={`py-2 px-3 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Test Name</th>
+                    <tr className="bg-white text-left border-y border-[#CBD5E1] text-slate-900">
+                      <th className={`py-2 px-3 w-10 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>#</th>
+                      <th className={`py-2 px-3 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Test Name</th>
                       {billFmt.showTestType && (
-                        <th className={`py-2 px-3 w-28 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Type</th>
+                        <th className={`py-2 px-3 w-28 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Type</th>
                       )}
-                      <th className={`py-2 px-3 text-right w-28 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Rate</th>
+                      <th className={`py-2 px-3 text-right w-28 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Rate</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1743,15 +1743,15 @@ export function OrderDetailModal({
                           billFmt.tableStyle === 'striped' && idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'
                         } ${billFmt.tableStyle === 'plain' ? 'border-b border-slate-100' : ''}`}
                       >
-                        <td className={`py-2 px-3 font-mono ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{idx + 1}</td>
-                        <td className={`py-2 px-3 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                        <td className={`py-2 px-3 font-mono ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{idx + 1}</td>
+                        <td className={`py-2 px-3 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {t.name}
                           {t.executionMode === 'outsource' && billFmt.showOutsourceLabName && t.outsourceLabName && (
                             <span className="text-slate-500"> ({t.outsourceLabName})</span>
                           )}
                         </td>
                         {billFmt.showTestType && (
-                          <td className={`py-2 px-3 text-slate-600 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                          <td className={`py-2 px-3 text-slate-600 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                             {t.executionMode === 'rapid_kit'
                               ? 'Rapid Kit'
                               : t.executionMode === 'outsource'
@@ -1759,7 +1759,7 @@ export function OrderDetailModal({
                               : 'In-House'}
                           </td>
                         )}
-                        <td className={`py-2 px-3 text-right font-mono tabular-nums ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                        <td className={`py-2 px-3 text-right font-mono tabular-nums ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {formatINR(t.rate)}
                         </td>
                       </tr>
@@ -1787,7 +1787,7 @@ export function OrderDetailModal({
                         <span className="font-mono tabular-nums">- {formatINR(order.discountAmount)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between font-bold text-slate-900 text-sm border-t border-slate-200 pt-1.5">
+                    <div className="flex justify-between font-bold text-slate-900 text-sm border-t border-[#DCE3EC] pt-1.5">
                       <span>{billFmt.netTotalLabel || 'Net Total'}</span>
                       <span className="font-mono tabular-nums">{formatINR(order.totalAmount)}</span>
                     </div>

@@ -95,7 +95,7 @@ export function LabLogoControl({ value, onChange }: LabLogoControlProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="w-16 h-16 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+        <div className="w-16 h-16 rounded-lg border border-[#DCE3EC] bg-white flex items-center justify-center overflow-hidden shrink-0">
           {value ? (
             <img src={value} alt="Lab logo preview" className="w-full h-full object-contain p-1" />
           ) : (
@@ -117,7 +117,7 @@ export function LabLogoControl({ value, onChange }: LabLogoControlProps) {
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
             >
               <Upload className="w-3.5 h-3.5" />
               {busy ? 'Loading...' : value ? 'Change Logo' : 'Upload Logo'}

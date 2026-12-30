@@ -220,21 +220,21 @@ export function WhatsAppModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Send WhatsApp to ${order.patientName}`}
-      className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-[#0B2D38]/50 backdrop-blur-[1px] flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#DCE3EC]">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Send PDF on WhatsApp</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {order.patientName} · {order.labNo}
+            <h2 className="text-base font-semibold text-[#0F172A]">Send PDF on WhatsApp</h2>
+            <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
+              {order.patientName} · <span className="font-mono text-[#0F4C5C]">{order.labNo}</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close WhatsApp dialog"
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+            className="p-2 rounded-lg text-slate-500 hover:text-[#0F172A] hover:bg-[#F4F7FA] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -242,14 +242,14 @@ export function WhatsAppModal({
 
         <div className="p-5 space-y-4 overflow-y-auto">
           {/* Mode Tabs */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="grid grid-cols-4 gap-1 p-1 bg-[#F4F7FA] border border-[#DCE3EC] rounded-lg">
             <button
               type="button"
               onClick={() => switchMode('both')}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md cursor-pointer transition ${
+              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
                 mode === 'both'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0F4C5C] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
               }`}
             >
               <Files className="w-3.5 h-3.5 shrink-0" />
@@ -260,12 +260,12 @@ export function WhatsAppModal({
               onClick={() => switchMode('report')}
               disabled={!hasPrintableReport}
               title={!hasPrintableReport ? ONLY_OUTSOURCED_REPORT_MESSAGE : 'Send Pathology Report PDF'}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md transition ${
+              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-semibold rounded-md transition-colors ${
                 !hasPrintableReport
                   ? 'text-slate-400 cursor-not-allowed'
                   : mode === 'report'
-                  ? 'bg-white text-teal-800 shadow-xs cursor-pointer'
-                  : 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                  ? 'bg-[#0F4C5C] text-white shadow-xs cursor-pointer'
+                  : 'text-slate-600 hover:text-[#0F172A] cursor-pointer'
               }`}
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -274,10 +274,10 @@ export function WhatsAppModal({
             <button
               type="button"
               onClick={() => switchMode('bill')}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md cursor-pointer transition ${
+              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
                 mode === 'bill'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0F4C5C] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
               }`}
             >
               <Receipt className="w-3.5 h-3.5 shrink-0" />
@@ -287,12 +287,12 @@ export function WhatsAppModal({
               type="button"
               onClick={() => switchMode('due')}
               disabled={order.balanceDue <= 0 && mode !== 'due'}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-md transition ${
+              className={`inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-semibold rounded-md transition-colors ${
                 order.balanceDue <= 0 && mode !== 'due'
                   ? 'text-slate-400 cursor-not-allowed'
                   : mode === 'due'
-                  ? 'bg-white text-rose-700 shadow-xs cursor-pointer'
-                  : 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                  ? 'bg-[#DC2626] text-white shadow-xs cursor-pointer'
+                  : 'text-slate-600 hover:text-[#0F172A] cursor-pointer'
               }`}
               title={order.balanceDue <= 0 ? 'No due balance on this order' : 'Send due balance reminder'}
             >
@@ -317,7 +317,7 @@ export function WhatsAppModal({
                 Patient WhatsApp Number
               </label>
               {phoneValid ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 tabular-nums">
                   <CheckCircle2 className="w-3 h-3" />+{normalizedPhone}
                 </span>
               ) : (
@@ -332,7 +332,7 @@ export function WhatsAppModal({
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 tabular-nums"
+              className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20 tabular-nums"
               placeholder="10-digit mobile number (e.g. 9876543210)"
             />
           </div>
@@ -344,7 +344,7 @@ export function WhatsAppModal({
                 type="checkbox"
                 checked={includeHeader}
                 onChange={(e) => setIncludeHeader(e.target.checked)}
-                className="accent-teal-700 w-4 h-4"
+                className="accent-[#0F4C5C] w-4 h-4 rounded"
               />
               Include Lab Header &amp; Logo on {activeDocKind} PDF{mode === 'both' ? 's' : ''}
             </label>
@@ -355,7 +355,7 @@ export function WhatsAppModal({
                   type="checkbox"
                   checked={includeResults}
                   onChange={(e) => setIncludeResults(e.target.checked)}
-                  className="mt-0.5 accent-teal-700 w-4 h-4"
+                  className="mt-0.5 accent-[#0F4C5C] w-4 h-4 rounded"
                 />
                 <span>
                   <span className="font-medium">Include result values in message</span>
@@ -381,13 +381,13 @@ export function WhatsAppModal({
                   ? 'e.g., Thank you for your payment'
                   : 'e.g., Please collect hard copy after 5 PM'
               }
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+              className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white focus:outline-none focus:border-[#1D6FA5] focus:ring-2 focus:ring-[#1D6FA5]/20"
             />
           </div>
 
           <div>
             <span className="block text-xs font-medium text-slate-700 mb-1">Message Preview</span>
-            <pre className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 whitespace-pre-wrap font-sans max-h-40 overflow-y-auto leading-relaxed">
+            <pre className="p-3 bg-[#F4F7FA] border border-[#DCE3EC] rounded-lg text-xs text-slate-700 whitespace-pre-wrap font-sans max-h-40 overflow-y-auto leading-relaxed">
               {message}
             </pre>
           </div>
@@ -419,18 +419,18 @@ export function WhatsAppModal({
           </p>
         </div>
 
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#DCE3EC] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={reportPdfBlocked}
               onClick={handleDownloadPdf}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap transition-colors ${
                 reportPdfBlocked
-                  ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  ? 'border-[#DCE3EC] bg-slate-100 text-slate-400 cursor-not-allowed'
                   : downloadedLabel
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800 cursor-pointer'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
+                  : 'border-[#CBD5E1] bg-white text-slate-700 hover:bg-[#F4F7FA] cursor-pointer'
               }`}
             >
               {downloadedLabel ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
@@ -442,7 +442,7 @@ export function WhatsAppModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-[#F4F7FA] cursor-pointer whitespace-nowrap transition-colors"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy Text'}
@@ -455,10 +455,10 @@ export function WhatsAppModal({
                 type="button"
                 disabled={reportPdfBlocked}
                 onClick={() => void handleSharePdf()}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap transition-colors ${
                   reportPdfBlocked
-                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                    : 'border-teal-700 text-teal-800 bg-white hover:bg-teal-50 cursor-pointer'
+                    ? 'border-[#DCE3EC] bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : 'border-[#0F4C5C] text-[#0F4C5C] bg-white hover:bg-[#E8F1F4] cursor-pointer'
                 }`}
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -469,7 +469,7 @@ export function WhatsAppModal({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white whitespace-nowrap shadow-xs transition-colors"
             >
               2. Open WhatsApp
               <ExternalLink className="w-3.5 h-3.5" />

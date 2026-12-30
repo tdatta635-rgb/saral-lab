@@ -39,6 +39,15 @@ import {
   buildOrderedTestFromCatalog,
   recalculateEditedOrder,
   HOME_COLLECTION_TEST_ID,
+  formatSerialLabNo,
+  formatUnifiedLabNo,
+  getIstDateCompact,
+  getOrderIstDateCompact,
+  isContinuousSerialOrder,
+  getOrderNumericSerial,
+  sortOrdersBySerialDesc,
+  buildSerialMigrationPlan,
+  matchesOrderSearch,
 } from './labLogic';
 import type { LabTest, OrderedTest, PatientOrder } from '../types';
 
@@ -1095,3 +1104,125 @@ test('recalculateEditedOrder preserves entered values, drops removed tests, adds
   assert.equal(shrunk.order.paymentStatus, 'paid');
 });
 
+test('unified SL-YYYYMMDD-XXX migration uses IST registration date, continuous global serial, preserves legacyLabNo, is idempotent, sorts desc, and searches cleanly', () => {
+  const mkOrder = (overrides: Partial<PatientOrder> & { id: string; labNo: string; visitDate: string }): PatientOrder => ({
+    patientName: 'Test Patient',
+    age: 30,
+    ageUnit: 'Years',
+    gender: 'Male',
+    mobile: '9876543210',
+    referredBy: 'Self',
+    sampleType: 'Blood',
+    orderStatus: 'ready',
+    tests: [],
+    subtotal: 300,
+    discountType: 'flat',
+    discountValue: 0,
+    discountAmount: 0,
+    totalAmount: 300,
+    paidAmount: 300,
+    balanceDue: 0,
+    paymentMode: 'cash',
+    paymentStatus: 'paid',
+    notes: '',
+    hasOutsource: false,
+    createdBy: 'u1',
+    createdByName: 'Admin',
+    ...overrides,
+  });
+
+  // Verify IST conversion across midnight UTC boundary (2026-12-23T20:00:00Z = 2026-12-24 01:30 IST)
+  assert.equal(getIstDateCompact(Date.parse('2026-12-23T20:00:00Z')), '20261224');
+  assert.equal(formatUnifiedLabNo('20261221', 1), 'SL-20261221-001');
+  assert.equal(formatUnifiedLabNo('2026-12-30', 10), 'SL-20261230-010');
+  assert.equal(formatUnifiedLabNo('20270105', 1000), 'SL-20270105-1000');
+
+  const oOld = mkOrder({
+    id: 'ord_a',
+    labNo: '1', // Simulate record previously converted to plain numeric
+    serialNo: 1,
+    legacyLabNo: 'SL-20261221-001',
+    visitDate: '2026-12-21',
+    patientName: 'Aarav',
+    createdAt: { seconds: Math.floor(Date.parse('2026-12-21T05:00:00Z') / 1000), nanoseconds: 0 } as unknown as PatientOrder['createdAt'],
+  });
+  const oMid = mkOrder({
+    id: 'ord_b',
+    labNo: 'SL-20261221-002',
+    visitDate: '2026-12-21',
+    patientName: 'Bhavna',
+    createdAt: { seconds: Math.floor(Date.parse('2026-12-21T06:00:00Z') / 1000), nanoseconds: 0 } as unknown as PatientOrder['createdAt'],
+  });
+  const oNew = mkOrder({
+    id: 'ord_c',
+    labNo: 'SL-20261224-001',
+    visitDate: '2026-12-24',
+    patientName: 'Chirag',
+    // UTC is still 23 Dec, IST is 24 Dec 01:30 AM -> must produce SL-20261224-003!
+    createdAt: { seconds: Math.floor(Date.parse('2026-12-23T20:00:00Z') / 1000), nanoseconds: 0 } as unknown as PatientOrder['createdAt'],
+  });
+
+  assert.equal(formatSerialLabNo(7), '7');
+  assert.equal(getOrderIstDateCompact(oNew), '20261224');
+  assert.equal(isContinuousSerialOrder(oOld), false); // plain "1" must migrate to SL-YYYYMMDD-001
+  assert.equal(isContinuousSerialOrder(oNew), false); // missing serialNo must migrate
+  assert.equal(getOrderNumericSerial(oNew), 0); // do not trust legacy suffix without serialNo
+
+  // Run migration on unsorted input
+  const plan1 = buildSerialMigrationPlan([oNew, oOld, oMid]);
+  assert.equal(plan1.totalOrders, 3);
+  assert.equal(plan1.nextLastSerial, 3);
+  assert.equal(plan1.unchangedCount, 0);
+  assert.deepEqual(
+    plan1.updates.map((u) => ({ id: u.id, serialNo: u.serialNo, labNo: u.labNo, legacyLabNo: u.legacyLabNo })),
+    [
+      // oOld keeps its previously archived legacyLabNo (does NOT overwrite with "1")
+      { id: 'ord_a', serialNo: 1, labNo: 'SL-20261221-001', legacyLabNo: undefined },
+      { id: 'ord_b', serialNo: 2, labNo: 'SL-20261221-002', legacyLabNo: 'SL-20261221-002' },
+      { id: 'ord_c', serialNo: 3, labNo: 'SL-20261224-003', legacyLabNo: 'SL-20261224-001' },
+    ],
+  );
+
+  // Simulate applying updates and re-running migration to prove idempotency
+  const migrated = [oOld, oMid, oNew].map((orig) => {
+    const upd = plan1.updates.find((u) => u.id === orig.id)!;
+    return {
+      ...orig,
+      serialNo: upd.serialNo,
+      labNo: upd.labNo,
+      legacyLabNo: upd.legacyLabNo ?? orig.legacyLabNo,
+    };
+  });
+
+  assert.equal(migrated[0].legacyLabNo, 'SL-20261221-001');
+  assert.equal(isContinuousSerialOrder(migrated[0]), true);
+  assert.equal(isContinuousSerialOrder(migrated[2]), true);
+  assert.equal(getOrderNumericSerial(migrated[2]), 3);
+
+  const plan2 = buildSerialMigrationPlan(migrated);
+  assert.equal(plan2.updates.length, 0);
+  assert.equal(plan2.unchangedCount, 3);
+  assert.equal(plan2.nextLastSerial, 3);
+
+  // Newest global serial appears at top (descending)
+  const sortedDesc = sortOrdersBySerialDesc([migrated[0], migrated[2], migrated[1]]);
+  assert.deepEqual(
+    sortedDesc.map((o) => o.labNo),
+    ['SL-20261224-003', 'SL-20261221-002', 'SL-20261221-001'],
+  );
+
+  // Search works with unified SL-YYYYMMDD-XXX, raw serial, padded serial, #serial, and archived legacyLabNo
+  assert.equal(matchesOrderSearch(migrated[2], 'SL-20261224-003'), true);
+  assert.equal(matchesOrderSearch(migrated[2], '20261224'), true);
+  assert.equal(matchesOrderSearch(migrated[2], '3'), true);
+  assert.equal(matchesOrderSearch(migrated[2], '003'), true);
+  assert.equal(matchesOrderSearch(migrated[2], '#3'), true);
+  assert.equal(matchesOrderSearch(migrated[2], 'SL-20261224-001'), true);
+  assert.equal(matchesOrderSearch(migrated[2], 'chirag'), true);
+  assert.equal(matchesOrderSearch(migrated[2], 'SL-20261221-002'), false);
+
+  // Empty DB plan initializes counter to 0
+  const emptyPlan = buildSerialMigrationPlan([]);
+  assert.equal(emptyPlan.updates.length, 0);
+  assert.equal(emptyPlan.nextLastSerial, 0);
+});

@@ -184,7 +184,9 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "labNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "labNo": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Unified continuous Lab No in SL-YYYYMMDD-XXX format (IST registration date + zero-padded global serial)" },
+        "serialNo": { "type": "integer", "minimum": 1, "description": "Continuous auto-incrementing global patient serial number (1, 2, 3...) backing the XXX suffix" },
+        "legacyLabNo": { "type": "string", "maxLength": 40, "description": "Archived previous Lab No preserved during migration" },
         "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "age": { "type": "number" },
         "ageUnit": { "type": "string", "enum": ["Years", "Months", "Days"] },
@@ -240,6 +242,18 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "OrderCounter": {
+      "title": "OrderCounter",
+      "description": "Global continuous auto-incrementing counter for patient serial numbers (doc id: orders).",
+      "type": "object",
+      "properties": {
+        "lastSerial": { "type": "integer", "minimum": 0 },
+        "migrated": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lastSerial", "migrated", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -266,6 +280,10 @@
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/PatientOrder" },
       "description": "Patient registrations, ordered tests, results, rapid kit details, bills, and discounts."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/OrderCounter" },
+      "description": "Persistent global sequence counter for continuous patient serial numbers (doc id: orders)."
     }
   }
 }

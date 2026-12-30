@@ -161,9 +161,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidOrderCounter(data) {
+      return data.lastSerial is int &&
+        data.lastSerial >= 0 &&
+        data.lastSerial <= 100000000 &&
+        data.migrated is bool &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isMatchingUnifiedLabNo(labNo, serialNo) {
+      return labNo is string &&
+        serialNo is int &&
+        serialNo >= 1 &&
+        serialNo <= 100000000 &&
+        (
+          (serialNo < 10 && labNo.matches('^SL-[0-9]{8}-00' + string(serialNo) + '$')) ||
+          (serialNo >= 10 && serialNo < 100 && labNo.matches('^SL-[0-9]{8}-0' + string(serialNo) + '$')) ||
+          (serialNo >= 100 && labNo.matches('^SL-[0-9]{8}-' + string(serialNo) + '$'))
+        );
+    }
+
     function isValidOrder(data) {
       return isValidId(data.id) &&
         isReqString(data.labNo, 1, 40) &&
+        (!('serialNo' in data) || (data.serialNo is int && data.serialNo >= 1 && data.serialNo <= 100000000)) &&
+        (!('legacyLabNo' in data) || isOptString(data.legacyLabNo, 40)) &&
         isReqString(data.patientName, 1, 120) &&
         data.age is number &&
         data.age >= 0 &&
@@ -430,6 +453,45 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // Collection: /counters/{counterId}
+    // ------------------------------------------------------------------
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId) && counterId == 'orders' && isActiveStaff();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(counterId) &&
+        counterId == 'orders' &&
+        isActiveStaff() &&
+        isValidOrderCounter(incoming()) &&
+        incoming().keys().hasAll(['lastSerial', 'migrated', 'updatedBy', 'updatedAt']) &&
+        incoming().keys().hasOnly(['lastSerial', 'migrated', 'updatedBy', 'updatedAt']) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (incoming().migrated == false && incoming().lastSerial >= 1));
+
+      allow update: if isValidId(counterId) &&
+        counterId == 'orders' &&
+        isActiveStaff() &&
+        isValidOrderCounter(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().lastSerial == existing().lastSerial + 1 &&
+            incoming().migrated == existing().migrated &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastSerial', 'updatedBy', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().lastSerial >= existing().lastSerial &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastSerial', 'migrated', 'updatedBy', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
     // Collection: /orders/{orderId}
     // ------------------------------------------------------------------
     match /orders/{orderId} {
@@ -440,7 +502,7 @@ service cloud.firestore {
         isActiveStaff() &&
         isValidOrder(incoming()) &&
         incoming().keys().hasAll([
-          'id', 'labNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
+          'id', 'labNo', 'serialNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
           'referredBy', 'sampleType', 'visitDate', 'orderStatus', 'tests',
           'subtotal', 'discountType', 'discountValue', 'discountAmount',
           'totalAmount', 'paidAmount', 'balanceDue', 'paymentMode',
@@ -448,7 +510,7 @@ service cloud.firestore {
           'createdByName', 'createdAt', 'updatedAt'
         ]) &&
         incoming().keys().hasOnly([
-          'id', 'labNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
+          'id', 'labNo', 'serialNo', 'legacyLabNo', 'patientName', 'age', 'ageUnit', 'gender', 'mobile',
           'referredBy', 'sampleType', 'visitDate', 'orderStatus', 'tests',
           'subtotal', 'discountType', 'discountValue', 'discountAmount',
           'totalAmount', 'paidAmount', 'balanceDue', 'paymentMode',
@@ -457,6 +519,11 @@ service cloud.firestore {
           'centerLocation', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
         ]) &&
         incoming().id == orderId &&
+        incoming().serialNo is int &&
+        incoming().serialNo >= 1 &&
+        isMatchingUnifiedLabNo(incoming().labNo, incoming().serialNo) &&
+        existsAfter(/databases/$(database)/documents/counters/orders) &&
+        getAfter(/databases/$(database)/documents/counters/orders).data.lastSerial == incoming().serialNo &&
         incoming().createdBy == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
@@ -471,53 +538,82 @@ service cloud.firestore {
         isActiveStaff() &&
         isValidOrder(incoming()) &&
         incoming().id == existing().id &&
-        incoming().labNo == existing().labNo &&
         incoming().createdBy == existing().createdBy &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
           (
             isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'patientName', 'age', 'ageUnit', 'gender', 'mobile', 'referredBy',
-              'sampleType', 'visitDate', 'orderStatus', 'tests', 'subtotal',
-              'discountType', 'discountValue', 'discountAmount', 'totalAmount',
-              'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus',
-              'notes', 'hasOutsource', 'uhidNo', 'ipOpNo', 'collectedAt',
-              'receivedAt', 'reportedAt', 'clientName', 'centerLocation', 'updatedAt'
-            ])
+            incoming().diff(existing()).affectedKeys().hasOnly(['labNo', 'serialNo', 'legacyLabNo', 'updatedAt']) &&
+            ('serialNo' in incoming()) &&
+            incoming().serialNo is int &&
+            incoming().serialNo >= 1 &&
+            isMatchingUnifiedLabNo(incoming().labNo, incoming().serialNo) &&
+            (
+              !('legacyLabNo' in existing()) ||
+              (('legacyLabNo' in incoming()) && incoming().legacyLabNo == existing().legacyLabNo)
+            ) &&
+            (
+              !('legacyLabNo' in incoming()) ||
+              incoming().legacyLabNo == existing().labNo ||
+              (('legacyLabNo' in existing()) && incoming().legacyLabNo == existing().legacyLabNo)
+            )
           ) ||
           (
-            isTechnician() &&
+            incoming().labNo == existing().labNo &&
+            (
+              (!('serialNo' in incoming()) && !('serialNo' in existing())) ||
+              (('serialNo' in incoming()) && ('serialNo' in existing()) && incoming().serialNo == existing().serialNo)
+            ) &&
+            (
+              (!('legacyLabNo' in incoming()) && !('legacyLabNo' in existing())) ||
+              (('legacyLabNo' in incoming()) && ('legacyLabNo' in existing()) && incoming().legacyLabNo == existing().legacyLabNo)
+            ) &&
             (
               (
+                isAdmin() &&
                 incoming().diff(existing()).affectedKeys().hasOnly([
                   'patientName', 'age', 'ageUnit', 'gender', 'mobile', 'referredBy',
-                  'sampleType', 'orderStatus', 'tests', 'subtotal', 'discountValue',
-                  'discountAmount', 'totalAmount', 'paidAmount', 'balanceDue',
-                  'paymentMode', 'paymentStatus', 'notes', 'hasOutsource',
-                  'uhidNo', 'ipOpNo', 'collectedAt', 'receivedAt', 'reportedAt',
-                  'clientName', 'centerLocation', 'updatedAt'
-                ]) &&
-                incoming().discountValue <= existing().discountValue &&
-                (
-                  incoming().discountType == 'flat' ||
-                  incoming().discountValue == existing().discountValue
-                ) &&
-                incoming().discountAmount <= (
-                  incoming().discountType == 'percent'
-                    ? (incoming().subtotal * incoming().discountValue) / 100 + 0.5
-                    : incoming().discountValue + 0.5
-                ) &&
-                incoming().discountAmount >= (
-                  incoming().discountType == 'percent'
-                    ? (incoming().subtotal * incoming().discountValue) / 100 - 0.5
-                    : incoming().discountValue - 0.5
-                )
+                  'sampleType', 'visitDate', 'orderStatus', 'tests', 'subtotal',
+                  'discountType', 'discountValue', 'discountAmount', 'totalAmount',
+                  'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus',
+                  'notes', 'hasOutsource', 'uhidNo', 'ipOpNo', 'collectedAt',
+                  'receivedAt', 'reportedAt', 'clientName', 'centerLocation', 'updatedAt'
+                ])
               ) ||
-              incoming().diff(existing()).affectedKeys().hasOnly([
-                'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus', 'updatedAt'
-              ])
+              (
+                isTechnician() &&
+                (
+                  (
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'patientName', 'age', 'ageUnit', 'gender', 'mobile', 'referredBy',
+                      'sampleType', 'orderStatus', 'tests', 'subtotal', 'discountValue',
+                      'discountAmount', 'totalAmount', 'paidAmount', 'balanceDue',
+                      'paymentMode', 'paymentStatus', 'notes', 'hasOutsource',
+                      'uhidNo', 'ipOpNo', 'collectedAt', 'receivedAt', 'reportedAt',
+                      'clientName', 'centerLocation', 'updatedAt'
+                    ]) &&
+                    incoming().discountValue <= existing().discountValue &&
+                    (
+                      incoming().discountType == 'flat' ||
+                      incoming().discountValue == existing().discountValue
+                    ) &&
+                    incoming().discountAmount <= (
+                      incoming().discountType == 'percent'
+                        ? (incoming().subtotal * incoming().discountValue) / 100 + 0.5
+                        : incoming().discountValue + 0.5
+                    ) &&
+                    incoming().discountAmount >= (
+                      incoming().discountType == 'percent'
+                        ? (incoming().subtotal * incoming().discountValue) / 100 - 0.5
+                        : incoming().discountValue - 0.5
+                    )
+                  ) ||
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'paidAmount', 'balanceDue', 'paymentMode', 'paymentStatus', 'updatedAt'
+                  ])
+                )
+              )
             )
           )
         );

@@ -15,6 +15,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -46,6 +47,7 @@ import type {
   ActiveTab,
   LabSettings,
   LabTest,
+  OrderCounter,
   OutsourceLab,
   OutsourceStatus,
   PatientOrder,
@@ -60,9 +62,15 @@ import {
 } from './data/starterCatalog';
 import {
   BOOTSTRAPPED_ADMIN_EMAIL,
+  buildSerialMigrationPlan,
   deriveOrderStatus,
   emailToInviteKey,
+  formatUnifiedLabNo,
+  getIstDateCompact,
+  getOrderNumericSerial,
+  isContinuousSerialOrder,
   sanitizeId,
+  sortOrdersBySerialDesc,
   type WhatsAppSendMode,
 } from './utils/labLogic';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -122,10 +130,12 @@ function SaralLabApp() {
   const [tests, setTests] = useState<LabTest[]>([]);
   const [outsourceLabs, setOutsourceLabs] = useState<OutsourceLab[]>([]);
   const [orders, setOrders] = useState<PatientOrder[]>([]);
+  const [orderCounter, setOrderCounter] = useState<OrderCounter | null>(null);
   const [staffList, setStaffList] = useState<StaffProfile[]>([]);
   const [invites, setInvites] = useState<StaffInvite[]>([]);
 
   const [seeding, setSeeding] = useState(false);
+  const [migratingSerials, setMigratingSerials] = useState(false);
   const [toast, setToast] = useState('');
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -238,6 +248,7 @@ function SaralLabApp() {
       (snap) => {
         if (!snap.exists()) {
           setOrders([]);
+          setOrderCounter(null);
           setTests([]);
           setOutsourceLabs([]);
           setStaffList([]);
@@ -257,6 +268,7 @@ function SaralLabApp() {
         setProfile(nextProfile);
         if (!nextProfile.active || (nextProfile.role !== 'admin' && nextProfile.role !== 'technician')) {
           setOrders([]);
+          setOrderCounter(null);
           setTests([]);
           setOutsourceLabs([]);
           setStaffList([]);
@@ -312,9 +324,24 @@ function SaralLabApp() {
     const unsubOrders = onSnapshot(
       query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(250)),
       (snap) => {
-        setOrders(snap.docs.map((d) => d.data() as PatientOrder));
+        const loaded = snap.docs.map((d) => d.data() as PatientOrder);
+        setOrders(sortOrdersBySerialDesc(loaded));
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'orders'),
+    );
+
+    const unsubCounter = onSnapshot(
+      doc(db, 'counters', 'orders'),
+      (snap) => {
+        if (snap.exists()) {
+          setOrderCounter(snap.data() as OrderCounter);
+        } else {
+          setOrderCounter(null);
+        }
+      },
+      (err) => {
+        console.warn('Order counter snapshot skipped:', err.message);
+      },
     );
 
     return () => {
@@ -322,6 +349,7 @@ function SaralLabApp() {
       unsubTests();
       unsubLabs();
       unsubOrders();
+      unsubCounter();
     };
   }, [authReady, uid, isActiveStaff]);
 
@@ -371,6 +399,7 @@ function SaralLabApp() {
   const handleSignOut = async () => {
     await signOut(auth);
     setOrders([]);
+    setOrderCounter(null);
     setTests([]);
     setOutsourceLabs([]);
     setStaffList([]);
@@ -437,24 +466,142 @@ function SaralLabApp() {
   };
 
   const handleCreateOrder = async (
-    orderData: Omit<PatientOrder, 'createdAt' | 'updatedAt' | 'createdBy' | 'createdByName'>,
+    orderData: Omit<
+      PatientOrder,
+      'labNo' | 'serialNo' | 'legacyLabNo' | 'createdAt' | 'updatedAt' | 'createdBy' | 'createdByName'
+    >,
   ) => {
     if (!user || !profile) return;
     const path = `orders/${orderData.id}`;
+    const hasLegacy = orders.some((o) => !isContinuousSerialOrder(o));
+    const maxNumericSerial = orders.reduce((m, o) => Math.max(m, getOrderNumericSerial(o)), 0);
+
     try {
-      await setDoc(doc(db, 'orders', orderData.id), {
-        ...orderData,
-        createdBy: user.uid,
-        createdByName: profile.displayName.slice(0, 100),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+      const assigned = await runTransaction(db, async (tx) => {
+        const counterRef = doc(db, 'counters', 'orders');
+        const counterSnap = await tx.get(counterRef);
+
+        let nextSerial: number;
+        if (counterSnap.exists()) {
+          const data = counterSnap.data() as OrderCounter;
+          const current = typeof data.lastSerial === 'number' && Number.isInteger(data.lastSerial) && data.lastSerial >= 0
+            ? data.lastSerial
+            : 0;
+          nextSerial = current + 1;
+          tx.update(counterRef, {
+            lastSerial: nextSerial,
+            updatedBy: user.uid,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          if (hasLegacy) {
+            throw new Error(
+              isAdmin
+                ? 'Please run "Migrate Numbers" in Patients & Reports first to unify existing records into SL-YYYYMMDD-XXX format before adding new patients.'
+                : 'Ask Admin to run the one-time "Migrate Numbers" update in Patients & Reports before adding new patients.',
+            );
+          }
+          nextSerial = maxNumericSerial + 1;
+          tx.set(counterRef, {
+            lastSerial: nextSerial,
+            migrated: false,
+            updatedBy: user.uid,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        const labNo = formatUnifiedLabNo(getIstDateCompact(), nextSerial);
+        const orderRef = doc(db, 'orders', orderData.id);
+        tx.set(orderRef, {
+          ...orderData,
+          serialNo: nextSerial,
+          labNo,
+          createdBy: user.uid,
+          createdByName: profile.displayName.slice(0, 100),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return { nextSerial, labNo };
       });
-      showToast(`Registered ${orderData.patientName} (${orderData.labNo})`);
+
+      showToast(`Registered ${orderData.patientName} (${assigned.labNo})`);
       setSelectedOrderId(orderData.id);
       setSelectedSection('bill');
       setActiveTab('orders');
     } catch (err) {
+      if (err instanceof Error && err.message.includes('Migrate Numbers')) {
+        throw err;
+      }
       handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  };
+
+  // Explicit Admin-only one-time migration: re-number all existing orders chronologically (1..N)
+  // while archiving old SL-YYYYMMDD-NNN numbers in legacyLabNo and syncing counters/orders.
+  const handleMigrateSerialNumbers = async () => {
+    if (!user || !isAdmin || migratingSerials) return;
+    setMigratingSerials(true);
+    try {
+      const allSnap = await getDocs(collection(db, 'orders'));
+      const allOrders = allSnap.docs.map((d) => d.data() as PatientOrder);
+      const plan = buildSerialMigrationPlan(allOrders);
+
+      const BATCH_LIMIT = 400;
+      for (let i = 0; i < plan.updates.length; i += BATCH_LIMIT) {
+        const chunk = plan.updates.slice(i, i + BATCH_LIMIT);
+        const batch = writeBatch(db);
+        for (const item of chunk) {
+          const patch: Record<string, unknown> = {
+            labNo: item.labNo,
+            serialNo: item.serialNo,
+            updatedAt: serverTimestamp(),
+          };
+          if (item.legacyLabNo) {
+            patch.legacyLabNo = item.legacyLabNo;
+          }
+          batch.update(doc(db, 'orders', item.id), patch);
+        }
+        await batch.commit();
+      }
+
+      const counterRef = doc(db, 'counters', 'orders');
+      const counterSnap = await getDoc(counterRef);
+      if (counterSnap.exists()) {
+        const existingCounter = counterSnap.data() as OrderCounter;
+        const safeLast = Math.max(
+          typeof existingCounter.lastSerial === 'number' ? existingCounter.lastSerial : 0,
+          plan.nextLastSerial,
+        );
+        await updateDoc(counterRef, {
+          lastSerial: safeLast,
+          migrated: true,
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(counterRef, {
+          lastSerial: plan.nextLastSerial,
+          migrated: true,
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      if (plan.updates.length === 0) {
+        showToast(
+          plan.totalOrders > 0
+            ? `All ${plan.totalOrders} patients already use unified SL-YYYYMMDD-XXX (001–${String(plan.nextLastSerial).padStart(3, '0')}).`
+            : 'Global serial counter initialized. Next patient will get 001.',
+        );
+      } else {
+        showToast(
+          `Merged ${plan.updates.length} patient${plan.updates.length === 1 ? '' : 's'} into SL-YYYYMMDD-XXX (001–${String(plan.nextLastSerial).padStart(3, '0')}). Next: ${formatUnifiedLabNo(getIstDateCompact(), plan.nextLastSerial + 1)}.`,
+        );
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'orders');
+    } finally {
+      setMigratingSerials(false);
     }
   };
 
@@ -773,8 +920,11 @@ function SaralLabApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600">Loading Saral Lab...</div>
+      <div className="min-h-screen bg-[#F4F7FA] flex items-center justify-center p-6">
+        <div className="inline-flex items-center gap-2.5 text-sm font-medium text-slate-600">
+          <span className="w-2 h-2 rounded-full bg-[#0F4C5C] animate-pulse" />
+          Loading Saral Lab...
+        </div>
       </div>
     );
   }
@@ -806,14 +956,19 @@ function SaralLabApp() {
   const currentTabMeta = visibleNav.find((n) => n.id === activeTab) || visibleNav[0];
   const selectedOrder = selectedOrderId ? orders.find((o) => o.id === selectedOrderId) || null : null;
   const editingOrder = editingOrderId ? orders.find((o) => o.id === editingOrderId) || null : null;
+  const unmigratedOrdersCount = orders.filter((o) => !isContinuousSerialOrder(o)).length;
+  const hasUnmigratedOrders = unmigratedOrdersCount > 0 || (orders.length > 0 && !orderCounter);
+  const maxExistingSerial = orders.reduce((m, o) => Math.max(m, getOrderNumericSerial(o)), 0);
+  const nextSerialPreview = Math.max(orderCounter?.lastSerial ?? 0, maxExistingSerial) + 1;
+  const nextLabNoPreview = formatUnifiedLabNo(getIstDateCompact(), nextSerialPreview);
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] flex">
+    <div className="min-h-screen bg-[#F4F7FA] flex text-[#0F172A]">
       {/* Backdrop overlay for closing sidebar on outside click */}
       <div
         aria-hidden="true"
         onClick={() => setSidebarOpen(false)}
-        className={`fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-200 no-print ${
+        className={`fixed inset-0 z-40 bg-[#0B2D38]/45 backdrop-blur-[1px] transition-opacity duration-200 no-print ${
           sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
@@ -822,24 +977,24 @@ function SaralLabApp() {
       <aside
         id="main-sidebar"
         aria-hidden={!sidebarOpen}
-        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[82vw] bg-white border-r border-slate-200 shadow-xl flex flex-col transform transition-transform duration-200 ease-out no-print ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[82vw] bg-[#0B2D38] text-slate-100 border-r border-white/10 shadow-2xl flex flex-col transform transition-transform duration-200 ease-out no-print ${
           sidebarOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'
         }`}
       >
-        <div className="h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             {settings.labLogoDataUrl ? (
               <img
                 src={settings.labLogoDataUrl}
                 alt={`${settings.labName || 'Lab'} logo`}
-                className="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                className="w-8 h-8 rounded-lg object-contain bg-white border border-white/20 p-0.5 shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#1D6FA5] text-white flex items-center justify-center shrink-0">
                 <FlaskConical className="w-4 h-4" />
               </div>
             )}
-            <span className="font-display font-bold text-base tracking-tight text-slate-900 truncate">
+            <span className="font-display font-bold text-base tracking-tight text-white truncate">
               {settings.labName || 'Saral Lab'}
             </span>
           </div>
@@ -848,7 +1003,7 @@ function SaralLabApp() {
             aria-label="Close navigation menu"
             tabIndex={sidebarOpen ? 0 : -1}
             onClick={() => setSidebarOpen(false)}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer shrink-0"
+            className="p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -867,23 +1022,29 @@ function SaralLabApp() {
                   setActiveTab(item.id);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap transition-colors relative ${
                   active
-                    ? 'bg-teal-50 text-teal-800'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-white/14 text-white shadow-xs ring-1 ring-inset ring-white/15'
+                    : 'text-slate-300 hover:bg-white/8 hover:text-white'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-[#38BDF8]"
+                  />
+                )}
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#7DD3FC]' : 'text-slate-400'}`} />
                 {item.label}
               </button>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 space-y-2">
+        <div className="p-3 border-t border-white/10 space-y-2 bg-[#08242E]">
           <div className="px-3 py-2">
-            <div className="text-xs font-semibold text-slate-900 truncate">{profile.displayName}</div>
-            <div className="text-[11px] text-slate-500 truncate">
+            <div className="text-xs font-semibold text-white truncate">{profile.displayName}</div>
+            <div className="text-[11px] text-slate-300 truncate mt-0.5">
               {profile.role === 'admin' ? 'Admin' : 'Technician'} · {profile.email}
             </div>
           </div>
@@ -894,7 +1055,7 @@ function SaralLabApp() {
               setSidebarOpen(false);
               handleSignOut();
             }}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 hover:text-rose-200 hover:bg-rose-500/20 rounded-lg cursor-pointer transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
@@ -904,7 +1065,7 @@ function SaralLabApp() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 w-full">
-        <header className="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 no-print">
+        <header className="h-16 bg-white border-b border-[#DCE3EC] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 shadow-[0_1px_2px_rgba(15,23,42,0.03)] no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -912,11 +1073,11 @@ function SaralLabApp() {
               aria-expanded={sidebarOpen}
               aria-controls="main-sidebar"
               onClick={() => setSidebarOpen((prev) => !prev)}
-              className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
+              className="p-2 rounded-lg text-[#0F4C5C] hover:text-[#0B3946] hover:bg-[#E8F1F4] border border-transparent hover:border-[#CBD5E1] cursor-pointer shrink-0 transition-colors"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-lg font-semibold text-slate-900 truncate whitespace-nowrap">
+            <h1 className="text-lg font-semibold text-[#0F172A] tracking-tight truncate whitespace-nowrap">
               {currentTabMeta.label}
             </h1>
           </div>
@@ -926,7 +1087,7 @@ function SaralLabApp() {
           {toast && (
             <div
               role="status"
-              className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-md no-print"
+              className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#0F4C5C] text-white text-xs font-medium shadow-lg border border-white/10 no-print"
             >
               {toast}
             </div>
@@ -951,7 +1112,8 @@ function SaralLabApp() {
             <RegisterPatientView
               tests={tests}
               outsourceLabs={outsourceLabs}
-              orders={orders}
+              nextLabNoPreview={nextLabNoPreview}
+              needsMigrationFirst={orders.some((o) => !isContinuousSerialOrder(o)) && !orderCounter}
               settings={settings}
               role={profile.role}
               onCreateOrder={handleCreateOrder}
@@ -963,6 +1125,10 @@ function SaralLabApp() {
             <OrdersView
               orders={orders}
               role={profile.role}
+              hasUnmigratedOrders={hasUnmigratedOrders}
+              unmigratedOrdersCount={unmigratedOrdersCount}
+              migratingSerials={migratingSerials}
+              onMigrateSerialNumbers={handleMigrateSerialNumbers}
               onOpenOrder={(ord, sec) => {
                 setSelectedOrderId(ord.id);
                 setSelectedSection(sec);

@@ -62,7 +62,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
   return (
     <div className="space-y-5">
       {/* Controls */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between no-print">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between no-print">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
             <button
@@ -99,7 +99,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
               aria-label="From date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded-lg tabular-nums"
+              className="px-2.5 py-1.5 border border-[#CBD5E1] rounded-lg tabular-nums"
             />
             <span className="text-slate-500">to</span>
             <input
@@ -107,7 +107,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
               aria-label="To date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded-lg tabular-nums"
+              className="px-2.5 py-1.5 border border-[#CBD5E1] rounded-lg tabular-nums"
             />
           </div>
         </div>
@@ -118,7 +118,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
               type="checkbox"
               checked={showHeader}
               onChange={(e) => setShowHeader(e.target.checked)}
-              className="accent-teal-700 w-4 h-4"
+              className="accent-[#0F4C5C] w-4 h-4"
             />
             Show Header
           </label>
@@ -126,7 +126,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
             type="button"
             onClick={handleExportCsv}
             disabled={filteredOrders.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             Export CSV
@@ -135,7 +135,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
             type="button"
             onClick={() => downloadCollectionPdf(filteredOrders, settings, dateLabel, showHeader)}
             disabled={filteredOrders.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-900 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Download PDF
@@ -143,7 +143,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             Print
@@ -154,7 +154,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
       {/* Printable Collection Report */}
       <div className="print-sheet space-y-5">
         {showHeader ? (
-          <div className="hidden print:block border-b-2 border-teal-700 pb-3 mb-4">
+          <div className="hidden print:block border-b-2 border-[#0F4C5C] pb-3 mb-4">
             <h1 className="text-xl font-bold text-slate-900">{settings.labName}</h1>
             <p className="text-xs text-slate-600">Daily Collection Report · {dateLabel}</p>
           </div>
@@ -166,37 +166,37 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Patients</p>
             <p className="text-xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
               {summary.patientCount}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Gross Bill</p>
             <p className="text-xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
               {formatINR(summary.grossTotal)}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Discount</p>
             <p className="text-xl font-semibold text-amber-700 font-mono tabular-nums mt-1">
               {formatINR(summary.totalDiscount)}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Net Billed</p>
             <p className="text-xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
               {formatINR(summary.netBilled)}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Collected</p>
-            <p className="text-xl font-semibold text-teal-700 font-mono tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#0F4C5C] font-mono tabular-nums mt-1">
               {formatINR(summary.totalCollected)}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <p className="text-xs text-slate-500">Balance Due</p>
             <p className="text-xl font-semibold text-red-700 font-mono tabular-nums mt-1">
               {formatINR(summary.totalDue)}
@@ -206,7 +206,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
 
         {/* Breakdown Row */}
         <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <h2 className="text-xs font-semibold text-slate-900 mb-3">Collection by Payment Mode</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
@@ -236,7 +236,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white border border-[#DCE3EC] rounded-xl p-4">
             <h2 className="text-xs font-semibold text-slate-900 mb-3">Tests Breakdown</h2>
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div>
@@ -262,8 +262,8 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
         </div>
 
         {/* Itemized Ledger */}
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#DCE3EC] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Bills Ledger — {dateLabel}</h2>
             <span className="text-xs text-slate-500 tabular-nums">{filteredOrders.length} records</span>
           </div>
@@ -276,7 +276,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-left">
+                  <tr className="border-b border-[#DCE3EC] bg-slate-50 text-slate-500 text-left">
                     <th className="py-2.5 px-3 font-medium">Lab No</th>
                     <th className="py-2.5 px-3 font-medium">Patient</th>
                     <th className="py-2.5 px-3 font-medium">Tests</th>
@@ -291,7 +291,12 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
                 <tbody className="divide-y divide-slate-100">
                   {filteredOrders.map((o) => (
                     <tr key={o.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-mono whitespace-nowrap">{o.labNo}</td>
+                      <td
+                        className="py-2.5 px-3 font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap"
+                        title={o.legacyLabNo ? `Legacy Lab No: ${o.legacyLabNo}` : undefined}
+                      >
+                        {o.labNo}
+                      </td>
                       <td className="py-2.5 px-3 font-medium text-slate-900 whitespace-nowrap">{o.patientName}</td>
                       <td className="py-2.5 px-3 text-slate-600 max-w-48 truncate">
                         {o.tests.map((t) => t.code).join(', ')}
@@ -301,7 +306,7 @@ export function DailyCollectionView({ orders, settings }: DailyCollectionViewPro
                         {o.discountAmount > 0 ? formatINR(o.discountAmount) : '—'}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium">{formatINR(o.totalAmount)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-teal-700 font-medium">{formatINR(o.paidAmount)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F4C5C] font-medium">{formatINR(o.paidAmount)}</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700">
                         {o.balanceDue > 0 ? formatINR(o.balanceDue) : '—'}
                       </td>

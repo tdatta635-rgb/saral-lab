@@ -193,7 +193,7 @@ export function CatalogView({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
         <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -202,7 +202,7 @@ export function CatalogView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tests, codes, rapid kits..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:ring-2 focus:border-[#1D6FA5] focus:ring-[#1D6FA5]/20"
             />
           </div>
           <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
@@ -232,7 +232,7 @@ export function CatalogView({
               type="button"
               onClick={() => void onLoadStarterCatalog()}
               disabled={seeding}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <Database className="w-3.5 h-3.5" />
               {seeding ? 'Loading...' : 'Load Starter Tests'}
@@ -241,7 +241,7 @@ export function CatalogView({
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Test
@@ -250,7 +250,7 @@ export function CatalogView({
       </div>
 
       {/* Catalog Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
             No tests in catalog yet. Click &quot;Add Test&quot;{isAdmin ? ' or "Load Starter Tests"' : ''}.
@@ -259,7 +259,7 @@ export function CatalogView({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 text-left">
+                <tr className="border-b border-[#DCE3EC] bg-slate-50 text-xs text-slate-500 text-left">
                   <th className="py-2.5 px-4 font-medium">Test Name</th>
                   <th className="py-2.5 px-4 font-medium">Category</th>
                   <th className="py-2.5 px-4 font-medium">Type</th>
@@ -309,7 +309,7 @@ export function CatalogView({
                         type="button"
                         onClick={() => openEdit(t)}
                         aria-label={`Edit ${t.name}`}
-                        className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                        className="p-2 rounded-lg text-slate-500 hover:text-[#0F4C5C] hover:bg-[#E8F1F4] cursor-pointer"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
@@ -336,13 +336,13 @@ export function CatalogView({
           role="dialog"
           aria-modal="true"
           aria-label={editingId ? 'Edit Test' : 'Add Custom Test'}
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B2D38]/50 backdrop-blur-[1px] flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleSave}
-            className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white border border-[#DCE3EC] rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#DCE3EC] flex items-center justify-between">
               <h2 className="text-base font-semibold text-slate-900">
                 {editingId ? 'Edit Test & Rate' : 'Add New Customized Test'}
               </h2>
@@ -371,7 +371,7 @@ export function CatalogView({
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                     placeholder="e.g. HIV I & II (Rapid Card)"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -381,7 +381,7 @@ export function CatalogView({
                     value={form.code}
                     onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
                     placeholder="HIV"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg font-mono"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -393,7 +393,7 @@ export function CatalogView({
                     step="any"
                     value={form.rate}
                     onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono tabular-nums"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg font-mono tabular-nums"
                   />
                 </div>
 
@@ -403,7 +403,7 @@ export function CatalogView({
                     value={form.category}
                     onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
                     placeholder="Hematology / Serology / Rapid"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
                 </div>
                 <div className="sm:col-span-4">
@@ -411,7 +411,7 @@ export function CatalogView({
                   <select
                     value={form.executionMode}
                     onChange={(e) => setForm((f) => ({ ...f, executionMode: e.target.value as ExecutionMode }))}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white"
                   >
                     <option value="in_house">In-House</option>
                     <option value="rapid_kit">Rapid Kit</option>
@@ -424,7 +424,7 @@ export function CatalogView({
                     value={form.sampleType}
                     onChange={(e) => setForm((f) => ({ ...f, sampleType: e.target.value }))}
                     placeholder="Serum / Whole Blood"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
                 </div>
 
@@ -434,7 +434,7 @@ export function CatalogView({
                     value={form.method}
                     onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}
                     placeholder="e.g. Immunochromatographic Rapid Card"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
                 </div>
 
@@ -445,7 +445,7 @@ export function CatalogView({
                       value={form.kitName}
                       onChange={(e) => setForm((f) => ({ ...f, kitName: e.target.value }))}
                       placeholder="e.g. Tridot / Dengue Duo"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                     />
                   </div>
                 )}
@@ -456,7 +456,7 @@ export function CatalogView({
                     <select
                       value={form.defaultOutsourceLabId}
                       onChange={(e) => setForm((f) => ({ ...f, defaultOutsourceLabId: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white"
                     >
                       <option value="">None selected</option>
                       {outsourceLabs.map((l) => (
@@ -470,7 +470,7 @@ export function CatalogView({
               </div>
 
               {/* Parameters */}
-              <div className="pt-3 border-t border-slate-200 space-y-3">
+              <div className="pt-3 border-t border-[#DCE3EC] space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold text-slate-900">
                     Parameters / Sub-tests ({form.parameters.length}/25)
@@ -484,7 +484,7 @@ export function CatalogView({
                           : { ...f, parameters: [...f.parameters, emptyParam()] },
                       )
                     }
-                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0F4C5C] hover:text-[#0F4C5C] cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Parameter
@@ -501,7 +501,7 @@ export function CatalogView({
 
                 <div className="space-y-2.5">
                   {form.parameters.map((param, idx) => (
-                    <div key={param.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <div key={param.id} className="p-3 bg-slate-50 border border-[#DCE3EC] rounded-lg space-y-2">
                       <div className="grid sm:grid-cols-12 gap-2 items-center">
                         <div className="sm:col-span-4">
                           <label className="block sm:hidden text-[11px] font-medium text-slate-500 mb-0.5">
@@ -511,7 +511,7 @@ export function CatalogView({
                             value={param.name}
                             onChange={(e) => updateParam(idx, 'name', e.target.value)}
                             placeholder="e.g. Hemoglobin"
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           />
                         </div>
                         <div className="sm:col-span-3">
@@ -521,7 +521,7 @@ export function CatalogView({
                           <select
                             value={param.paramType}
                             onChange={(e) => updateParam(idx, 'paramType', e.target.value as ParamType)}
-                            className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="w-full px-2 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           >
                             <option value="numeric">Numeric</option>
                             <option value="select">Rapid / Dropdown</option>
@@ -536,7 +536,7 @@ export function CatalogView({
                             value={param.unit}
                             onChange={(e) => updateParam(idx, 'unit', e.target.value)}
                             placeholder="g/dL"
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -547,7 +547,7 @@ export function CatalogView({
                             value={param.refRange}
                             onChange={(e) => updateParam(idx, 'refRange', e.target.value)}
                             placeholder="12.0 - 17.0"
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           />
                         </div>
                         <button
@@ -577,7 +577,7 @@ export function CatalogView({
                               )
                             }
                             placeholder="Options (comma separated): Non-Reactive, Reactive"
-                            className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           />
                           <input
                             value={param.abnormalOptions.join(', ')}
@@ -589,7 +589,7 @@ export function CatalogView({
                               )
                             }
                             placeholder="Flag as Alert (comma separated): Reactive, Positive"
-                            className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                            className="px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                           />
                         </div>
                       )}
@@ -603,24 +603,24 @@ export function CatalogView({
                   type="checkbox"
                   checked={form.active}
                   onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
-                  className="accent-teal-700 w-4 h-4"
+                  className="accent-[#0F4C5C] w-4 h-4"
                 />
                 Show this test in Patient Registration
               </label>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-[#DCE3EC] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
               >
                 {saving ? 'Saving...' : 'Save Test'}
               </button>

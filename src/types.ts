@@ -202,9 +202,18 @@ export interface OrderedTest {
   parameters: OrderParameterResult[];
 }
 
+export interface OrderCounter {
+  lastSerial: number;
+  migrated: boolean;
+  updatedBy: string;
+  updatedAt?: Timestamp | null;
+}
+
 export interface PatientOrder {
   id: string;
   labNo: string;
+  serialNo?: number;
+  legacyLabNo?: string;
   patientName: string;
   age: number;
   ageUnit: AgeUnit;

@@ -139,7 +139,7 @@ export function OutsourceView({
       </div>
 
       {tab === 'tracker' ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden">
           {outsourcedRows.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
               No outsourced tests found for this status.
@@ -148,7 +148,7 @@ export function OutsourceView({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500 text-left">
+                  <tr className="border-b border-[#DCE3EC] bg-slate-50 text-xs text-slate-500 text-left">
                     <th className="py-2.5 px-4 font-medium">Lab No / Date</th>
                     <th className="py-2.5 px-4 font-medium">Patient</th>
                     <th className="py-2.5 px-4 font-medium">Test</th>
@@ -162,7 +162,12 @@ export function OutsourceView({
                   {outsourcedRows.map(({ order, test }) => (
                     <tr key={`${order.id}_${test.testId}`} className="hover:bg-slate-50">
                       <td className="py-2.5 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs text-slate-900">{order.labNo}</div>
+                        <div
+                          className="font-mono text-xs font-bold text-slate-900 tabular-nums"
+                          title={order.legacyLabNo ? `Legacy Lab No: ${order.legacyLabNo}` : undefined}
+                        >
+                          {order.labNo}
+                        </div>
                         <div className="text-xs text-slate-500">{formatDisplayDate(order.visitDate)}</div>
                       </td>
                       <td className="py-2.5 px-4 text-xs">
@@ -184,7 +189,7 @@ export function OutsourceView({
                               outsourceCost: test.outsourceCost,
                             });
                           }}
-                          className="px-2 py-1 text-xs bg-white border border-slate-300 rounded-md"
+                          className="px-2 py-1 text-xs bg-white border border-[#CBD5E1] rounded-md"
                         >
                           <option value="">Select lab...</option>
                           {outsourceLabs.map((l) => (
@@ -207,7 +212,7 @@ export function OutsourceView({
                               outsourceCost: test.outsourceCost,
                             })
                           }
-                          className="px-2 py-1 text-xs bg-white border border-slate-300 rounded-md"
+                          className="px-2 py-1 text-xs bg-white border border-[#CBD5E1] rounded-md"
                         >
                           <option value="pending">Pending</option>
                           <option value="sent">Sample Sent</option>
@@ -221,7 +226,7 @@ export function OutsourceView({
                         <button
                           type="button"
                           onClick={() => onOpenOrder(order, 'results')}
-                          className="text-xs font-medium text-teal-700 hover:text-teal-800 cursor-pointer whitespace-nowrap"
+                          className="text-xs font-medium text-[#0F4C5C] hover:text-[#0F4C5C] cursor-pointer whitespace-nowrap"
                         >
                           Enter / View
                         </button>
@@ -235,7 +240,7 @@ export function OutsourceView({
         </div>
       ) : (
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <form onSubmit={handleSaveLab} className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3.5">
+          <form onSubmit={handleSaveLab} className="lg:col-span-4 bg-white border border-[#DCE3EC] rounded-xl p-5 space-y-3.5">
             <h2 className="text-sm font-semibold text-slate-900">
               {editingLabId ? 'Edit Outsource Lab' : 'Add Outsource Lab Name'}
             </h2>
@@ -249,7 +254,7 @@ export function OutsourceView({
                 value={labForm.name}
                 onChange={(e) => setLabForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. Metro Reference Lab"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
               />
             </div>
             <div>
@@ -260,7 +265,7 @@ export function OutsourceView({
                 id="ol-contact"
                 value={labForm.contactPerson}
                 onChange={(e) => setLabForm((f) => ({ ...f, contactPerson: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
               />
             </div>
             <div>
@@ -271,7 +276,7 @@ export function OutsourceView({
                 id="ol-phone"
                 value={labForm.phone}
                 onChange={(e) => setLabForm((f) => ({ ...f, phone: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
               />
             </div>
             <div>
@@ -282,7 +287,7 @@ export function OutsourceView({
                 id="ol-address"
                 value={labForm.address}
                 onChange={(e) => setLabForm((f) => ({ ...f, address: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
               />
             </div>
             <div>
@@ -294,14 +299,14 @@ export function OutsourceView({
                 rows={2}
                 value={labForm.notes}
                 onChange={(e) => setLabForm((f) => ({ ...f, notes: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
               />
             </div>
             <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {editingLabId ? 'Update Lab' : 'Add Lab'}
@@ -313,7 +318,7 @@ export function OutsourceView({
                     setEditingLabId(null);
                     setLabForm({ name: '', contactPerson: '', phone: '', address: '', notes: '' });
                   }}
-                  className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -321,7 +326,7 @@ export function OutsourceView({
             </div>
           </form>
 
-          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+          <div className="lg:col-span-8 bg-white border border-[#DCE3EC] rounded-xl divide-y divide-slate-100">
             {outsourceLabs.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
                 No outsource partner labs added yet. Use the form on the left to add lab names.
@@ -347,7 +352,7 @@ export function OutsourceView({
                       type="button"
                       onClick={() => startEditLab(lab)}
                       aria-label={`Edit ${lab.name}`}
-                      className="p-2 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                      className="p-2 rounded-lg text-slate-500 hover:text-[#0F4C5C] hover:bg-[#E8F1F4] cursor-pointer"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>

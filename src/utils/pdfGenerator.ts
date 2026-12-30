@@ -33,7 +33,7 @@ function drawHeaderOrSpace(
 
   const pageWidth = doc.internal.pageSize.getWidth();
   // Accent top bar
-  doc.setFillColor(15, 118, 110);
+  doc.setFillColor(15, 76, 92);
   doc.rect(0, 0, pageWidth, 4, 'F');
 
   let textX = 14;
@@ -85,7 +85,7 @@ function drawHeaderOrSpace(
   // Right side reg & title
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.setTextColor(15, 118, 110);
+  doc.setTextColor(15, 76, 92);
   doc.text(subtitle, pageWidth - 14, 16, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');

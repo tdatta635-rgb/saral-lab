@@ -53,12 +53,12 @@ const RIGHT_ROW_OPTIONS: {
 function boxClass(style: FormatBoxStyle): string {
   if (style === 'double') return 'border-4 border-double border-slate-400';
   if (style === 'single') return 'border border-slate-400';
-  return 'border-b border-slate-200 pb-2';
+  return 'border-b border-[#DCE3EC] pb-2';
 }
 
 function dividerClass(style: FormatBoxStyle): string {
-  if (style === 'double') return 'border-r-4 border-double border-slate-300';
-  if (style === 'single') return 'border-r border-slate-300';
+  if (style === 'double') return 'border-r-4 border-double border-[#CBD5E1]';
+  if (style === 'single') return 'border-r border-[#CBD5E1]';
   return '';
 }
 
@@ -134,7 +134,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#DCE3EC] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
           <button
             type="button"
@@ -160,7 +160,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#CBD5E1] bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Default
@@ -169,7 +169,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#0F4C5C] text-white hover:bg-[#0B3946] cursor-pointer disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5" />
             {saving ? 'Saving...' : 'Save Format'}
@@ -187,7 +187,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
         <div className="grid xl:grid-cols-12 gap-5 items-start">
           {/* Controls */}
           <div className="xl:col-span-5 space-y-4">
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3.5">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3.5">
               <h2 className="text-sm font-semibold text-slate-900">Report Layout & Style</h2>
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
@@ -195,7 +195,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.reportTitle}
                     onChange={(e) => setReportFmt((f) => ({ ...f, reportTitle: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <select
                     value={reportFmt.boxStyle}
                     onChange={(e) => setReportFmt((f) => ({ ...f, boxStyle: e.target.value as FormatBoxStyle }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                   >
                     <option value="double">Double Border</option>
                     <option value="single">Single Border</option>
@@ -215,7 +215,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <select
                     value={reportFmt.tableStyle}
                     onChange={(e) => setReportFmt((f) => ({ ...f, tableStyle: e.target.value as FormatTableStyle }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                   >
                     <option value="plain">Plain White (No Box)</option>
                     <option value="grid">Full Grid Lines</option>
@@ -227,7 +227,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <select
                     value={reportFmt.fontSize}
                     onChange={(e) => setReportFmt((f) => ({ ...f, fontSize: e.target.value as FormatFontSize }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                   >
                     <option value="small">Compact</option>
                     <option value="medium">Normal</option>
@@ -240,13 +240,13 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={reportFmt.uhidDefaultText}
                     onChange={(e) => setReportFmt((f) => ({ ...f, uhidDefaultText: e.target.value }))}
                     placeholder="NIL"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Patient Details Box Rows</h2>
                 <p className="text-[11px] text-slate-500">Tick to show/hide any line, and edit its label name.</p>
@@ -261,7 +261,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                       onChange={(e) =>
                         setReportFmt((f) => ({ ...f, [row.showKey]: e.target.checked }))
                       }
-                      className="accent-teal-700 w-4 h-4 shrink-0 cursor-pointer"
+                      className="accent-[#0F4C5C] w-4 h-4 shrink-0 cursor-pointer"
                     />
                     <input
                       type="text"
@@ -270,7 +270,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                       onChange={(e) =>
                         setReportFmt((f) => ({ ...f, [row.labelKey]: e.target.value }))
                       }
-                      className="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md"
+                      className="flex-1 px-2.5 py-1 text-xs border border-[#CBD5E1] rounded-md"
                     />
                     <span className="text-[11px] text-slate-400 w-28 truncate hidden sm:inline">
                       {row.hint}
@@ -280,7 +280,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">Table Columns & Footer</h2>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -288,7 +288,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.colInvestigationLabel}
                     onChange={(e) => setReportFmt((f) => ({ ...f, colInvestigationLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -296,7 +296,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.colResultLabel}
                     onChange={(e) => setReportFmt((f) => ({ ...f, colResultLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -304,7 +304,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.colUnitLabel}
                     onChange={(e) => setReportFmt((f) => ({ ...f, colUnitLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -312,7 +312,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.colRangeLabel}
                     onChange={(e) => setReportFmt((f) => ({ ...f, colRangeLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               </div>
@@ -322,7 +322,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     type="checkbox"
                     checked={reportFmt.showCategoryTitle}
                     onChange={(e) => setReportFmt((f) => ({ ...f, showCategoryTitle: e.target.checked }))}
-                    className="accent-teal-700 w-4 h-4"
+                    className="accent-[#0F4C5C] w-4 h-4"
                   />
                   Show Category Heading
                 </label>
@@ -331,7 +331,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     type="checkbox"
                     checked={reportFmt.showMethodLine}
                     onChange={(e) => setReportFmt((f) => ({ ...f, showMethodLine: e.target.checked }))}
-                    className="accent-teal-700 w-4 h-4"
+                    className="accent-[#0F4C5C] w-4 h-4"
                   />
                   Show Method / Kit Info
                 </label>
@@ -340,7 +340,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     type="checkbox"
                     checked={reportFmt.showEndOfReport}
                     onChange={(e) => setReportFmt((f) => ({ ...f, showEndOfReport: e.target.checked }))}
-                    className="accent-teal-700 w-4 h-4"
+                    className="accent-[#0F4C5C] w-4 h-4"
                   />
                   Show End of Report Line
                 </label>
@@ -349,7 +349,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     type="checkbox"
                     checked={reportFmt.showSignature}
                     onChange={(e) => setReportFmt((f) => ({ ...f, showSignature: e.target.checked }))}
-                    className="accent-teal-700 w-4 h-4"
+                    className="accent-[#0F4C5C] w-4 h-4"
                   />
                   Show Signature Block
                 </label>
@@ -360,13 +360,13 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={reportFmt.endOfReportText}
                     onChange={(e) => setReportFmt((f) => ({ ...f, endOfReportText: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               )}
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">Doctor Name & Signature</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
@@ -375,7 +375,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={doctorName}
                     onChange={(e) => setDoctorName(e.target.value)}
                     placeholder="e.g. Dr. R. K. Sharma"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -384,14 +384,14 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={doctorDegree}
                     onChange={(e) => setDoctorDegree(e.target.value)}
                     placeholder="e.g. MD (Pathology)"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               </div>
               <DoctorSignatureControl value={doctorSignature} onChange={setDoctorSignature} />
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">Lab Name, Logo & Contact</h2>
               <LabLogoControl value={labLogo} onChange={setLabLogo} />
               <div className="grid sm:grid-cols-2 gap-3">
@@ -401,7 +401,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={labName}
                     onChange={(e) => setLabName(e.target.value)}
                     placeholder="e.g. Saral Lab"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -410,7 +410,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={labPhone}
                     onChange={(e) => setLabPhone(e.target.value)}
                     placeholder="e.g. 9876543210"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md tabular-nums"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md tabular-nums"
                   />
                 </div>
                 <div>
@@ -420,7 +420,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                     value={labEmail}
                     onChange={(e) => setLabEmail(e.target.value)}
                     placeholder="e.g. info@yourlab.com"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               </div>
@@ -429,11 +429,11 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
 
           {/* Live Report Preview */}
           <div className="xl:col-span-7 xl:sticky xl:top-20">
-            <div className="bg-slate-100 border border-slate-200 rounded-xl p-4 sm:p-6">
+            <div className="bg-slate-100 border border-[#DCE3EC] rounded-xl p-4 sm:p-6">
               <div className="text-[11px] font-medium text-slate-500 mb-2">Live Report Preview (Sample)</div>
-              <div className={`bg-white border border-slate-200 rounded-md p-6 sm:p-8 text-slate-900 space-y-5 ${previewFontClass}`}>
+              <div className={`bg-white border border-[#DCE3EC] rounded-md p-6 sm:p-8 text-slate-900 space-y-5 ${previewFontClass}`}>
                 {settings.includePdfHeader && (
-                  <div className="border-b-2 border-teal-700 pb-3 flex items-start justify-between gap-4">
+                  <div className="border-b-2 border-[#0F4C5C] pb-3 flex items-start justify-between gap-4">
                     <div className="flex items-start gap-2.5">
                       {labLogo && (
                         <img src={labLogo} alt="Lab logo" className="w-10 h-10 object-contain shrink-0" />
@@ -447,7 +447,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                         </div>
                       </div>
                     </div>
-                    <div className="text-right text-[10px] font-bold text-teal-800 shrink-0">{reportFmt.reportTitle}</div>
+                    <div className="text-right text-[10px] font-bold text-[#0F4C5C] shrink-0">{reportFmt.reportTitle}</div>
                   </div>
                 )}
 
@@ -480,27 +480,27 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
 
                 <div>
                   {reportFmt.showCategoryTitle && (
-                    <div className="font-bold tracking-wide text-slate-900 border-b border-slate-300 pb-1 mb-2">
+                    <div className="font-bold tracking-wide text-slate-900 border-b border-[#CBD5E1] pb-1 mb-2">
                       HEMATOLOGY
                     </div>
                   )}
                   <table
                     className={`w-full border-collapse ${
-                      reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                      reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                     }`}
                   >
                     <thead>
-                      <tr className="text-left border-y border-slate-300 text-slate-900">
-                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                      <tr className="text-left border-y border-[#CBD5E1] text-slate-900">
+                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {reportFmt.colInvestigationLabel}
                         </th>
-                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {reportFmt.colResultLabel}
                         </th>
-                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {reportFmt.colUnitLabel}
                         </th>
-                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>
+                        <th className={`py-1.5 px-2 font-semibold ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>
                           {reportFmt.colRangeLabel}
                         </th>
                       </tr>
@@ -510,7 +510,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                         <td
                           colSpan={4}
                           className={`py-1.5 px-2 font-semibold ${
-                            reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                            reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                           }`}
                         >
                           Complete Blood Count (CBC)
@@ -530,10 +530,10 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                             reportFmt.tableStyle === 'striped' && idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'
                           } ${reportFmt.tableStyle === 'plain' ? 'border-b border-slate-100' : ''}`}
                         >
-                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{name}</td>
-                          <td className={`py-1.5 px-2 font-mono ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{val}</td>
-                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{unit}</td>
-                          <td className={`py-1.5 px-2 font-mono ${reportFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{ref}</td>
+                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{name}</td>
+                          <td className={`py-1.5 px-2 font-mono ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{val}</td>
+                          <td className={`py-1.5 px-2 ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{unit}</td>
+                          <td className={`py-1.5 px-2 font-mono ${reportFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{ref}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -541,7 +541,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                 </div>
 
                 {(reportFmt.showEndOfReport || reportFmt.showSignature) && (
-                  <div className="pt-8 border-t border-slate-200 space-y-5">
+                  <div className="pt-8 border-t border-[#DCE3EC] space-y-5">
                     {reportFmt.showEndOfReport && (
                       <div className="text-center text-slate-400">{reportFmt.endOfReportText}</div>
                     )}
@@ -574,7 +574,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
         <div className="grid xl:grid-cols-12 gap-5 items-start">
           {/* Bill Controls */}
           <div className="xl:col-span-5 space-y-4">
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3.5">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3.5">
               <h2 className="text-sm font-semibold text-slate-900">Bill Layout & Style</h2>
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
@@ -582,7 +582,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.billTitle}
                     onChange={(e) => setBillFmt((f) => ({ ...f, billTitle: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -590,7 +590,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <select
                     value={billFmt.boxStyle}
                     onChange={(e) => setBillFmt((f) => ({ ...f, boxStyle: e.target.value as FormatBoxStyle }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                   >
                     <option value="none">No Box (Clean Text)</option>
                     <option value="single">Single Border</option>
@@ -602,7 +602,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <select
                     value={billFmt.tableStyle}
                     onChange={(e) => setBillFmt((f) => ({ ...f, tableStyle: e.target.value as FormatTableStyle }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
                   >
                     <option value="plain">Plain White</option>
                     <option value="grid">Full Grid Lines</option>
@@ -612,7 +612,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-2.5">
               <h2 className="text-sm font-semibold text-slate-900">Show / Hide Bill Sections</h2>
               <div className="grid sm:grid-cols-2 gap-2 text-xs text-slate-700">
                 {(
@@ -634,7 +634,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                       type="checkbox"
                       checked={billFmt[key]}
                       onChange={(e) => setBillFmt((f) => ({ ...f, [key]: e.target.checked }))}
-                      className="accent-teal-700 w-4 h-4"
+                      className="accent-[#0F4C5C] w-4 h-4"
                     />
                     {label}
                   </label>
@@ -642,7 +642,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <section className="bg-white border border-[#DCE3EC] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">Bill Labels & Footer</h2>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -650,7 +650,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.subtotalLabel}
                     onChange={(e) => setBillFmt((f) => ({ ...f, subtotalLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -658,7 +658,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.netTotalLabel}
                     onChange={(e) => setBillFmt((f) => ({ ...f, netTotalLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -666,7 +666,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.paidLabel}
                     onChange={(e) => setBillFmt((f) => ({ ...f, paidLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
                 <div>
@@ -674,7 +674,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.balanceLabel}
                     onChange={(e) => setBillFmt((f) => ({ ...f, balanceLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               </div>
@@ -683,7 +683,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                 <input
                   value={billFmt.footerNote}
                   onChange={(e) => setBillFmt((f) => ({ ...f, footerNote: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                 />
               </div>
               {billFmt.showSignatory && (
@@ -692,7 +692,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                   <input
                     value={billFmt.signatoryLabel}
                     onChange={(e) => setBillFmt((f) => ({ ...f, signatoryLabel: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md"
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded-md"
                   />
                 </div>
               )}
@@ -701,10 +701,10 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
 
           {/* Live Bill Preview */}
           <div className="xl:col-span-7 xl:sticky xl:top-20">
-            <div className="bg-slate-100 border border-slate-200 rounded-xl p-4 sm:p-6">
+            <div className="bg-slate-100 border border-[#DCE3EC] rounded-xl p-4 sm:p-6">
               <div className="text-[11px] font-medium text-slate-500 mb-2">Live Bill Preview (Sample)</div>
-              <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 text-slate-900 space-y-5 text-xs">
-                <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+              <div className="bg-white border border-[#DCE3EC] rounded-md p-6 sm:p-8 text-slate-900 space-y-5 text-xs">
+                <div className="flex items-center justify-between border-b border-[#CBD5E1] pb-2">
                   <span className="font-bold text-sm">{billFmt.billTitle}</span>
                   <span className="font-mono text-slate-700">
                     {[billFmt.showLabNo ? 'SL-20261220-001' : '', billFmt.showDate ? '20 Dec 2026' : '']
@@ -739,17 +739,17 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
 
                 <table
                   className={`w-full border-collapse ${
-                    billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''
+                    billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''
                   }`}
                 >
                   <thead>
-                    <tr className="text-left border-y border-slate-300 text-slate-900">
-                      <th className={`py-1.5 px-2 w-10 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>#</th>
-                      <th className={`py-1.5 px-2 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Test Name</th>
+                    <tr className="text-left border-y border-[#CBD5E1] text-slate-900">
+                      <th className={`py-1.5 px-2 w-10 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>#</th>
+                      <th className={`py-1.5 px-2 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Test Name</th>
                       {billFmt.showTestType && (
-                        <th className={`py-1.5 px-2 w-24 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Type</th>
+                        <th className={`py-1.5 px-2 w-24 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Type</th>
                       )}
-                      <th className={`py-1.5 px-2 text-right w-24 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>Rate</th>
+                      <th className={`py-1.5 px-2 text-right w-24 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>Rate</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -763,12 +763,12 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                           billFmt.tableStyle === 'striped' && idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'
                         } ${billFmt.tableStyle === 'plain' ? 'border-b border-slate-100' : ''}`}
                       >
-                        <td className={`py-1.5 px-2 font-mono ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{no}</td>
-                        <td className={`py-1.5 px-2 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{name}</td>
+                        <td className={`py-1.5 px-2 font-mono ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{no}</td>
+                        <td className={`py-1.5 px-2 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{name}</td>
                         {billFmt.showTestType && (
-                          <td className={`py-1.5 px-2 text-slate-600 ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{type}</td>
+                          <td className={`py-1.5 px-2 text-slate-600 ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{type}</td>
                         )}
-                        <td className={`py-1.5 px-2 text-right font-mono ${billFmt.tableStyle === 'grid' ? 'border border-slate-300' : ''}`}>{rate}</td>
+                        <td className={`py-1.5 px-2 text-right font-mono ${billFmt.tableStyle === 'grid' ? 'border border-[#CBD5E1]' : ''}`}>{rate}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -790,7 +790,7 @@ export function FormatDesignerView({ settings, onSaveSettings }: FormatDesignerV
                         <span className="font-mono">- ₹150</span>
                       </div>
                     )}
-                    <div className="flex justify-between font-bold border-t border-slate-300 pt-1">
+                    <div className="flex justify-between font-bold border-t border-[#CBD5E1] pt-1">
                       <span>{billFmt.netTotalLabel}</span>
                       <span className="font-mono">₹1,350</span>
                     </div>

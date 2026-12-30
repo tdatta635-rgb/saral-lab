@@ -4,13 +4,30 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-border-subtle: #dce3ec;
+  --color-brand: #0f4c5c;
+  --color-brand-hover: #0b3946;
+  --color-brand-deep: #0b2d38;
+  --color-brand-soft: #e8f1f4;
+  --color-accent: #1d6fa5;
+  --color-accent-hover: #165985;
+  --color-accent-soft: #ebf4fa;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-row-ready: #ecfdf5;
+  --color-row-ready-hover: #d1fae5;
+  --color-row-pending: #fff4e5;
+  --color-row-pending-hover: #ffe6c2;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #f1f5f9;
+    background-color: #f4f7fa;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -22,6 +39,7 @@
   h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 
   button,
@@ -31,6 +49,46 @@
   textarea {
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #1d6fa5;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .clinical-card {
+    background-color: #ffffff;
+    border: 1px solid #dce3ec;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+
+  .clinical-input {
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  .clinical-input:focus {
+    outline: none;
+    border-color: #1d6fa5;
+    box-shadow: 0 0 0 3px rgba(29, 111, 165, 0.16);
   }
 }
 
@@ -68,6 +126,7 @@
     width: 100% !important;
     max-width: none !important;
     background: #ffffff !important;
+    color: #0f172a !important;
   }
 
   .print-break-avoid {
